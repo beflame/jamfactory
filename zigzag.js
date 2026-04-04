@@ -7,8 +7,10 @@
  */
 function startZigZag(canvas, onGameOver) {
   const ctx = canvas.getContext('2d');
-  const W = canvas.width;
-  const H = canvas.height;
+  const _dpr = canvas._dpr || 1;
+  const W = canvas.width / _dpr;
+  const H = canvas.height / _dpr;
+  ctx.setTransform(_dpr, 0, 0, _dpr, 0, 0);
 
   // ── Tuning ──
   const SHORT_SIDE = 90;
@@ -279,11 +281,11 @@ function startZigZag(canvas, onGameOver) {
   // ── Game Over button detection ──
   function getGameOverLayout() {
     const panelW = W * 0.82;
-    const panelH = panelW * 0.52;
+    const panelH = panelW * 0.78;
     const panelX = (W - panelW) / 2;
-    const panelY = H / 2 - panelH / 2 - 20;
-    const btnW = 140, btnH = 46, gap = 8;
-    const btnY = panelY + panelH + 12;
+    const panelY = H / 2 - panelH / 2 - 10;
+    const btnW = (panelW - 56) / 2, btnH = 50, gap = 8;
+    const btnY = panelY + panelH - btnH - 24;
     return { panelW, panelH, panelX, panelY, btnW, btnH, gap, btnY };
   }
 
@@ -296,13 +298,13 @@ function startZigZag(canvas, onGameOver) {
 
     const L = getGameOverLayout();
 
-    const retryX = W / 2 - L.btnW - L.gap;
+    const retryX = W / 2 - L.btnW - L.gap / 2;
     if (tx >= retryX && tx <= retryX + L.btnW && ty >= L.btnY && ty <= L.btnY + L.btnH) {
       cleanup();
       startZigZag(canvas, onGameOver);
       return;
     }
-    const hubX = W / 2 + L.gap;
+    const hubX = W / 2 + L.gap / 2;
     if (tx >= hubX && tx <= hubX + L.btnW && ty >= L.btnY && ty <= L.btnY + L.btnH) {
       cleanup();
       onGameOver(score);
@@ -391,7 +393,7 @@ function startZigZag(canvas, onGameOver) {
       c.translate(ft.x, ft.y);
       c.rotate(COMP_ROT);
       c.globalAlpha = ft.life;
-      c.font = 'bold 24px sans-serif';
+      c.font = 'bold 24px Nunito';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.shadowColor = '#fbbf24';
@@ -463,7 +465,7 @@ function startZigZag(canvas, onGameOver) {
 
     const scoreStr = '' + score;
     const iconSz = 28;
-    ctx.font = 'bold 44px sans-serif';
+    ctx.font = 'bold 44px Fredoka One';
     const textW = ctx.measureText(scoreStr).width;
     const totalW = iconSz + 10 + textW;
     const startX = (W - totalW) / 2;
@@ -480,7 +482,7 @@ function startZigZag(canvas, onGameOver) {
     // Neon score text
     ctx.shadowColor = '#a855f7';
     ctx.shadowBlur = 10;
-    ctx.font = 'bold 44px sans-serif';
+    ctx.font = 'bold 44px Fredoka One';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = '#7c3aed';
@@ -500,7 +502,7 @@ function startZigZag(canvas, onGameOver) {
       ctx.shadowColor = '#e879f9';
       ctx.shadowBlur = 15;
       ctx.fillStyle = '#e879f9';
-      ctx.font = 'bold 20px sans-serif';
+      ctx.font = 'bold 20px Nunito';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('Tap to start', W / 2, 100);
@@ -524,85 +526,131 @@ function startZigZag(canvas, onGameOver) {
     ctx.closePath();
   }
 
-  // ── Game Over panel — UNCHANGED ──
+  // ── 3D Button helper ──
+  function drawBtn(x, y, w, h, colorTop, colorBot, borderColor, shadowColor) {
+    // 3D shadow
+    roundRect(x, y + 4, w, h, 14);
+    ctx.fillStyle = shadowColor;
+    ctx.fill();
+    // Body gradient
+    roundRect(x, y, w, h - 4, 14);
+    const g = ctx.createLinearGradient(x, y, x, y + h - 4);
+    g.addColorStop(0, colorTop);
+    g.addColorStop(1, colorBot);
+    ctx.fillStyle = g;
+    ctx.fill();
+    // Border
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Gloss highlight
+    ctx.save();
+    roundRect(x + 6, y + 2, w - 12, (h - 4) * 0.45, 10);
+    ctx.clip();
+    const gloss = ctx.createLinearGradient(x, y, x, y + (h - 4) * 0.45);
+    gloss.addColorStop(0, 'rgba(255,255,255,0.35)');
+    gloss.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gloss;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  // ── Game Over panel ──
   function drawGameOverPanel() {
     if (overlayAlpha < 0.95) return;
-
     const L = getGameOverLayout();
+    const cx = W / 2;
 
-    if (imgPanel.complete) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.5)';
-      ctx.shadowBlur = 20;
-      ctx.drawImage(imgPanel, L.panelX, L.panelY, L.panelW, L.panelH);
-      ctx.restore();
-    } else {
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.5)';
-      ctx.shadowBlur = 20;
-      roundRect(L.panelX, L.panelY, L.panelW, L.panelH, 20);
-      const g = ctx.createLinearGradient(L.panelX, L.panelY, L.panelX, L.panelY + L.panelH);
-      g.addColorStop(0, '#f5e6d0');
-      g.addColorStop(1, '#d4b896');
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    const contentTop = L.panelY + L.panelH * 0.15;
-    const contentH = L.panelH * 0.7;
-
-    ctx.fillStyle = '#4a2000';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Game Over', W / 2, contentTop + contentH * 0.15);
-
-    const rowY = contentTop + contentH * 0.5;
-    const jamSz = 34;
-    if (imgJam.complete) {
-      ctx.drawImage(imgJam, W / 2 - 55, rowY - jamSz / 2, jamSz, jamSz);
-    }
-    ctx.fillStyle = '#7B2060';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(score, W / 2 - 55 + jamSz + 8, rowY + 2);
-
-    ctx.fillStyle = '#6a4a2a';
-    ctx.font = '14px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Собрано ' + score + ' джема!', W / 2, contentTop + contentH * 0.78);
-
-    const retryX = W / 2 - L.btnW - L.gap;
-    if (imgBtnOrange.complete) {
-      ctx.drawImage(imgBtnOrange, retryX, L.btnY, L.btnW, L.btnH);
-    } else {
-      roundRect(retryX, L.btnY, L.btnW, L.btnH, 12);
-      ctx.fillStyle = '#e8832a'; ctx.fill();
-    }
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = 'center';
+    // Panel shadow
     ctx.save();
-    ctx.shadowColor = 'rgba(100,30,0,0.6)';
-    ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
-    ctx.fillText('Ещё раз', retryX + L.btnW / 2, L.btnY + L.btnH / 2 + 1);
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 8;
+    roundRect(L.panelX, L.panelY, L.panelW, L.panelH, 20);
+    ctx.fillStyle = '#FFF8EB';
+    ctx.fill();
     ctx.restore();
 
-    const hubX = W / 2 + L.gap;
-    if (imgBtnGreen.complete) {
-      ctx.drawImage(imgBtnGreen, hubX, L.btnY, L.btnW, L.btnH);
-    } else {
-      roundRect(hubX, L.btnY, L.btnW, L.btnH, 12);
-      ctx.fillStyle = '#4caf50'; ctx.fill();
+    // Panel border
+    roundRect(L.panelX, L.panelY, L.panelW, L.panelH, 20);
+    ctx.strokeStyle = '#D4A06A';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Inner highlight
+    roundRect(L.panelX + 3, L.panelY + 3, L.panelW - 6, L.panelH - 6, 17);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Title with text-shadow + outline
+    ctx.save();
+    ctx.font = '700 32px Fredoka One';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#8B6340'; ctx.lineWidth = 5;
+    ctx.strokeText('Game Over', cx, L.panelY + 48);
+    ctx.fillText('Game Over', cx, L.panelY + 48);
+    ctx.restore();
+
+    // Divider
+    const divY = L.panelY + 76;
+    const divL = L.panelX + 30, divR = L.panelX + L.panelW - 30;
+    ctx.beginPath();
+    ctx.moveTo(divL, divY);
+    ctx.lineTo(divR, divY);
+    ctx.strokeStyle = '#D4A06A';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Score row
+    const scoreY = L.panelY + L.panelH * 0.42;
+    const jamSz = 36;
+    if (imgJam.complete) {
+      ctx.drawImage(imgJam, cx - 38, scoreY - jamSz / 2, jamSz, jamSz);
     }
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 16px sans-serif';
+    ctx.save();
+    ctx.font = '800 42px Fredoka One';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.2)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+    ctx.fillStyle = '#D4A017';
+    ctx.strokeStyle = '#A07D10'; ctx.lineWidth = 3;
+    ctx.strokeText(score, cx + 4, scoreY);
+    ctx.fillText(score, cx + 4, scoreY);
+    ctx.restore();
+
+    // Subtitle
+    ctx.save();
+    ctx.font = '700 15px Nunito';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#8B6340';
+    ctx.shadowColor = 'rgba(0,0,0,0.15)'; ctx.shadowBlur = 1; ctx.shadowOffsetY = 1;
+    ctx.fillText('Собрано ' + score + ' джема!', cx, scoreY + 42);
+    ctx.restore();
+
+    // Orange button (Retry)
+    const retryX = cx - L.btnW - L.gap / 2;
+    drawBtn(retryX, L.btnY, L.btnW, L.btnH, '#FF9A3E', '#E67E22', '#C0651A', '#B85A18');
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 19px Nunito';
     ctx.textAlign = 'center';
     ctx.save();
-    ctx.shadowColor = 'rgba(0,60,0,0.6)';
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
     ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
-    ctx.fillText('В хаб', hubX + L.btnW / 2, L.btnY + L.btnH / 2 + 1);
+    ctx.fillText('Ещё раз', retryX + L.btnW / 2, L.btnY + (L.btnH - 4) / 2 + 1);
+    ctx.restore();
+
+    // Green button (Hub)
+    const hubX = cx + L.gap / 2;
+    drawBtn(hubX, L.btnY, L.btnW, L.btnH, '#5ECE5E', '#27AE60', '#1E8B4E', '#1A7A43');
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 19px Nunito';
+    ctx.textAlign = 'center';
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+    ctx.fillText('В хаб', hubX + L.btnW / 2, L.btnY + (L.btnH - 4) / 2 + 1);
     ctx.restore();
   }
 

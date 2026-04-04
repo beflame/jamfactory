@@ -6,8 +6,10 @@
  */
 function startJellyJump(canvas, onGameOver) {
   const ctx = canvas.getContext('2d');
-  const W = canvas.width;   // 390
-  const H = canvas.height;  // 844
+  const _dpr = canvas._dpr || 1;
+  const W = canvas.width / _dpr;
+  const H = canvas.height / _dpr;
+  ctx.setTransform(_dpr, 0, 0, _dpr, 0, 0);
 
   // ── Constants ──
   const GRAVITY     = 0.35;
@@ -217,33 +219,45 @@ function startJellyJump(canvas, onGameOver) {
   }
 
   // ── Game Over UI ──
-  function goL(){const pw=W*0.82,ph=pw*0.52,px=(W-pw)/2,py=H/2-ph/2-20;return{pw,ph,px,py,bw:140,bh:46,g:8,by:py+ph+12};}
+  function goL(){const pw=W*0.82,ph=pw*0.78,px=(W-pw)/2,py=H/2-ph/2-10;const bw=(pw-56)/2,bh=50,g=8;return{pw,ph,px,py,bw,bh,g,by:py+ph-bh-24};}
   function handleGO(e){
-    const r=canvas.getBoundingClientRect(),tx=(e.clientX-r.left)*(W/r.width),ty=(e.clientY-r.top)*(H/r.height),L=goL(),rx=W/2-L.bw-L.g;
+    const r=canvas.getBoundingClientRect(),tx=(e.clientX-r.left)*(W/r.width),ty=(e.clientY-r.top)*(H/r.height),L=goL(),rx=W/2-L.bw-L.g/2;
     if(tx>=rx&&tx<=rx+L.bw&&ty>=L.by&&ty<=L.by+L.bh){cleanup();startJellyJump(canvas,onGameOver);return;}
-    const hx=W/2+L.g;
+    const hx=W/2+L.g/2;
     if(tx>=hx&&tx<=hx+L.bw&&ty>=L.by&&ty<=L.by+L.bh){cleanup();onGameOver(score);return;}
   }
   function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+  function drawBtn(x,y,w,h,ct,cb,bc,sc){rr(x,y+4,w,h,14);ctx.fillStyle=sc;ctx.fill();rr(x,y,w,h-4,14);const g=ctx.createLinearGradient(x,y,x,y+h-4);g.addColorStop(0,ct);g.addColorStop(1,cb);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=bc;ctx.lineWidth=2.5;ctx.stroke();ctx.save();rr(x+6,y+2,w-12,(h-4)*0.45,10);ctx.clip();const gl=ctx.createLinearGradient(x,y,x,y+(h-4)*0.45);gl.addColorStop(0,'rgba(255,255,255,0.35)');gl.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gl;ctx.fillRect(x,y,w,h);ctx.restore();}
   function drawGO(){
-    const L=goL();
-    if(imgPanel.complete){ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=20;ctx.drawImage(imgPanel,L.px,L.py,L.pw,L.ph);ctx.restore();}
-    else{ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=20;rr(L.px,L.py,L.pw,L.ph,20);const g=ctx.createLinearGradient(L.px,L.py,L.px,L.py+L.ph);g.addColorStop(0,'#f5e6d0');g.addColorStop(1,'#d4b896');ctx.fillStyle=g;ctx.fill();ctx.restore();}
-    const ct=L.py+L.ph*0.15,ch=L.ph*0.7;
-    ctx.fillStyle='#4a2000';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('Game Over',W/2,ct+ch*0.15);
-    if(imgJam.complete)ctx.drawImage(imgJam,W/2-55,ct+ch*0.5-17,34,34);
-    ctx.fillStyle='#7B2060';ctx.font='bold 36px sans-serif';ctx.textAlign='left';ctx.fillText(score,W/2-13,ct+ch*0.5+2);
-    ctx.fillStyle='#6a4a2a';ctx.font='14px sans-serif';ctx.textAlign='center';
-    ctx.fillText('\u0412\u044B\u0441\u043E\u0442\u0430: '+score,W/2,ct+ch*0.78);
-    const rx=W/2-L.bw-L.g;
-    if(imgBtnO.complete)ctx.drawImage(imgBtnO,rx,L.by,L.bw,L.bh);else{rr(rx,L.by,L.bw,L.bh,12);ctx.fillStyle='#e8832a';ctx.fill();}
-    ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
-    ctx.save();ctx.shadowColor='rgba(100,30,0,0.6)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;ctx.fillText('\u0415\u0449\u0451 \u0440\u0430\u0437',rx+L.bw/2,L.by+L.bh/2+1);ctx.restore();
-    const hx=W/2+L.g;
-    if(imgBtnG.complete)ctx.drawImage(imgBtnG,hx,L.by,L.bw,L.bh);else{rr(hx,L.by,L.bw,L.bh,12);ctx.fillStyle='#4caf50';ctx.fill();}
-    ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
-    ctx.save();ctx.shadowColor='rgba(0,60,0,0.6)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;ctx.fillText('\u0412 \u0445\u0430\u0431',hx+L.bw/2,L.by+L.bh/2+1);ctx.restore();
+    const L=goL(),cx=W/2;
+    ctx.save();ctx.shadowColor='rgba(0,0,0,0.35)';ctx.shadowBlur=30;ctx.shadowOffsetY=8;
+    rr(L.px,L.py,L.pw,L.ph,20);ctx.fillStyle='#FFF8EB';ctx.fill();ctx.restore();
+    rr(L.px,L.py,L.pw,L.ph,20);ctx.strokeStyle='#D4A06A';ctx.lineWidth=3;ctx.stroke();
+    rr(L.px+3,L.py+3,L.pw-6,L.ph-6,17);ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.save();ctx.font='700 32px Fredoka One';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.shadowColor='rgba(0,0,0,0.4)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
+    ctx.strokeStyle='#8B6340';ctx.lineWidth=5;ctx.strokeText('Game Over',cx,L.py+48);
+    ctx.fillStyle='#fff';ctx.fillText('Game Over',cx,L.py+48);ctx.restore();
+    ctx.beginPath();ctx.moveTo(L.px+30,L.py+76);ctx.lineTo(L.px+L.pw-30,L.py+76);ctx.strokeStyle='#D4A06A';ctx.lineWidth=1.5;ctx.stroke();
+    const scoreY=L.py+L.ph*0.42;
+    if(imgJam.complete)ctx.drawImage(imgJam,cx-38,scoreY-18,36,36);
+    ctx.save();ctx.font='800 42px Fredoka One';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.shadowColor='rgba(0,0,0,0.2)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;
+    ctx.strokeStyle='#A07D10';ctx.lineWidth=3;ctx.strokeText(score,cx+4,scoreY);
+    ctx.fillStyle='#D4A017';ctx.fillText(score,cx+4,scoreY);ctx.restore();
+    ctx.save();ctx.font='700 15px Nunito';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#8B6340';ctx.shadowColor='rgba(0,0,0,0.15)';ctx.shadowBlur=1;ctx.shadowOffsetY=1;
+    ctx.fillText('\u0412\u044B\u0441\u043E\u0442\u0430: '+score,cx,scoreY+42);ctx.restore();
+    const rx=cx-L.bw-L.g/2;
+    drawBtn(rx,L.by,L.bw,L.bh,'#FF9A3E','#E67E22','#C0651A','#B85A18');
+    ctx.fillStyle='#fff';ctx.font='800 19px Nunito';ctx.textAlign='center';
+    ctx.save();ctx.shadowColor='rgba(0,0,0,0.3)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;
+    ctx.fillText('\u0415\u0449\u0451 \u0440\u0430\u0437',rx+L.bw/2,L.by+(L.bh-4)/2+1);ctx.restore();
+    const hx=cx+L.g/2;
+    drawBtn(hx,L.by,L.bw,L.bh,'#5ECE5E','#27AE60','#1E8B4E','#1A7A43');
+    ctx.fillStyle='#fff';ctx.font='800 19px Nunito';ctx.textAlign='center';
+    ctx.save();ctx.shadowColor='rgba(0,0,0,0.3)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;
+    ctx.fillText('\u0412 \u0445\u0430\u0431',hx+L.bw/2,L.by+(L.bh-4)/2+1);ctx.restore();
   }
 
   // ── Game Loop ──
@@ -422,7 +436,7 @@ function startJellyJump(canvas, onGameOver) {
 
     // Score
     ctx.save();
-    ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 44px Fredoka One'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.strokeStyle = 'rgba(0,0,0,0.1)'; ctx.lineWidth = 4;
     ctx.strokeText(score, W / 2, 50);
     ctx.fillStyle = '#fff'; ctx.fillText(score, W / 2, 50);
@@ -432,7 +446,7 @@ function startJellyJump(canvas, onGameOver) {
     if (!started) {
       ctx.save();
       ctx.globalAlpha = 0.5 + Math.sin(Date.now() * 0.005) * 0.5;
-      ctx.fillStyle = '#2a5a8a'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#2a5a8a'; ctx.font = 'bold 22px Nunito'; ctx.textAlign = 'center';
       ctx.fillText('Tap to jump!', W / 2, 110);
       ctx.restore();
     }

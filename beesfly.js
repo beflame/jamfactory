@@ -6,8 +6,10 @@
  */
 function startBeesFly(canvas, onGameOver) {
   const ctx = canvas.getContext('2d');
-  const W = canvas.width;   // 390
-  const H = canvas.height;  // 844
+  const _dpr = canvas._dpr || 1;
+  const W = canvas.width / _dpr;
+  const H = canvas.height / _dpr;
+  ctx.setTransform(_dpr, 0, 0, _dpr, 0, 0);
 
   // ── Constants ──
   const GRAVITY      = 0.35;
@@ -51,17 +53,29 @@ function startBeesFly(canvas, onGameOver) {
   }
 
   // ── Spawn pipe ──
+  // ── Pipe color palettes (button-style) ──
+  const PIPE_COLORS = [
+    { top: '#FF9A3E', bot: '#E67E22', border: '#C0651A', shadow: '#B85A18' }, // orange
+    { top: '#5ECE5E', bot: '#27AE60', border: '#1E8B4E', shadow: '#1A7A43' }, // green
+    { top: '#5DADE2', bot: '#2E86C1', border: '#1B6FA0', shadow: '#155D8A' }, // blue
+    { top: '#AF7AC5', bot: '#8E44AD', border: '#6C3483', shadow: '#5B2C6F' }, // purple
+    { top: '#F1948A', bot: '#E74C3C', border: '#C0392B', shadow: '#A93226' }, // red
+    { top: '#F7DC6F', bot: '#F1C40F', border: '#D4AC0D', shadow: '#B7950B' }, // yellow
+  ];
+
   function spawnPipe(x) {
     const minGapY = 120;
     const maxGapY = H - 120 - GAP_SIZE;
     const gapY = minGapY + Math.random() * (maxGapY - minGapY);
     const pipeType = pipes.length % 2;
     const idx = pipes.length;
+    const colorIdx = Math.floor(Math.random() * PIPE_COLORS.length);
     pipes.push({
       x: x,
       gapY: gapY,
       scored: false,
       pipeType: pipeType,
+      colorIdx: colorIdx,
       hasHoney: (idx + 1) % HONEY_EVERY === 0,
       honeyTaken: false,
     });
@@ -115,9 +129,10 @@ function startBeesFly(canvas, onGameOver) {
 
   // ── Game Over UI ──
   function goL() {
-    const pw = W * 0.82, ph = pw * 0.52;
-    const px = (W - pw) / 2, py = H / 2 - ph / 2 - 20;
-    return { pw, ph, px, py, bw: 140, bh: 46, g: 8, by: py + ph + 12 };
+    const pw = W * 0.82, ph = pw * 0.78;
+    const px = (W - pw) / 2, py = H / 2 - ph / 2 - 10;
+    const bw = (pw - 56) / 2, bh = 50, g = 8;
+    return { pw, ph, px, py, bw, bh, g, by: py + ph - bh - 24 };
   }
   function rr(x, y, w, h, r) {
     ctx.beginPath();
@@ -152,38 +167,81 @@ function startBeesFly(canvas, onGameOver) {
       cleanup(); onGameOver(score);
     }
   }
+  function drawBtn(x, y, w, h, colorTop, colorBot, borderColor, shadowColor) {
+    rr(x, y + 4, w, h, 14); ctx.fillStyle = shadowColor; ctx.fill();
+    rr(x, y, w, h - 4, 14);
+    const g = ctx.createLinearGradient(x, y, x, y + h - 4);
+    g.addColorStop(0, colorTop); g.addColorStop(1, colorBot);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = borderColor; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.save();
+    rr(x + 6, y + 2, w - 12, (h - 4) * 0.45, 10); ctx.clip();
+    const gl = ctx.createLinearGradient(x, y, x, y + (h - 4) * 0.45);
+    gl.addColorStop(0, 'rgba(255,255,255,0.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gl; ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
   function drawGO() {
     const L = goL();
-    if (imgPanel.complete) {
-      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20;
-      ctx.drawImage(imgPanel, L.px, L.py, L.pw, L.ph); ctx.restore();
-    } else {
-      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20;
-      rr(L.px, L.py, L.pw, L.ph, 20);
-      const g = ctx.createLinearGradient(L.px, L.py, L.px, L.py + L.ph);
-      g.addColorStop(0, '#f5e6d0'); g.addColorStop(1, '#d4b896');
-      ctx.fillStyle = g; ctx.fill(); ctx.restore();
-    }
-    const ct = L.py + L.ph * 0.15, ch = L.ph * 0.7;
-    ctx.fillStyle = '#4a2000'; ctx.font = 'bold 28px sans-serif';
+    const cx = W / 2;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8;
+    rr(L.px, L.py, L.pw, L.ph, 20); ctx.fillStyle = '#FFF8EB'; ctx.fill();
+    ctx.restore();
+
+    rr(L.px, L.py, L.pw, L.ph, 20);
+    ctx.strokeStyle = '#D4A06A'; ctx.lineWidth = 3; ctx.stroke();
+
+    rr(L.px + 3, L.py + 3, L.pw - 6, L.ph - 6, 17);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Title with text-shadow
+    ctx.save();
+    ctx.font = '700 32px Fredoka One';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('Game Over', W / 2, ct + ch * 0.15);
-    if (imgJam.complete) ctx.drawImage(imgJam, W / 2 - 55, ct + ch * 0.5 - 17, 34, 34);
-    ctx.fillStyle = '#7B2060'; ctx.font = 'bold 36px sans-serif';
-    ctx.textAlign = 'left'; ctx.fillText(score, W / 2 - 13, ct + ch * 0.5 + 2);
-    // Buttons
-    const rx = W / 2 - L.bw - L.g;
-    if (imgBtnO.complete) ctx.drawImage(imgBtnO, rx, L.by, L.bw, L.bh);
-    else { rr(rx, L.by, L.bw, L.bh, 12); ctx.fillStyle = '#e8832a'; ctx.fill(); }
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.save(); ctx.shadowColor = 'rgba(100,30,0,0.6)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
-    ctx.fillText('\u0415\u0449\u0451 \u0440\u0430\u0437', rx + L.bw / 2, L.by + L.bh / 2 + 1); ctx.restore();
-    const hx = W / 2 + L.g;
-    if (imgBtnG.complete) ctx.drawImage(imgBtnG, hx, L.by, L.bw, L.bh);
-    else { rr(hx, L.by, L.bw, L.bh, 12); ctx.fillStyle = '#4caf50'; ctx.fill(); }
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.save(); ctx.shadowColor = 'rgba(0,60,0,0.6)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
-    ctx.fillText('\u0412 \u0445\u0430\u0431', hx + L.bw / 2, L.by + L.bh / 2 + 1); ctx.restore();
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#8B6340'; ctx.lineWidth = 5;
+    ctx.strokeText('Game Over', cx, L.py + 48);
+    ctx.fillText('Game Over', cx, L.py + 48);
+    ctx.restore();
+
+    const divY = L.py + 76;
+    ctx.beginPath(); ctx.moveTo(L.px + 30, divY); ctx.lineTo(L.px + L.pw - 30, divY);
+    ctx.strokeStyle = '#D4A06A'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    const scoreY = L.py + L.ph * 0.42;
+    if (imgJam.complete) ctx.drawImage(imgJam, cx - 38, scoreY - 18, 36, 36);
+    ctx.save();
+    ctx.font = '800 42px Fredoka One';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.2)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+    ctx.fillStyle = '#D4A017';
+    ctx.strokeStyle = '#A07D10'; ctx.lineWidth = 3;
+    ctx.strokeText(score, cx + 4, scoreY);
+    ctx.fillText(score, cx + 4, scoreY);
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = '700 15px Nunito';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#8B6340';
+    ctx.shadowColor = 'rgba(0,0,0,0.15)'; ctx.shadowBlur = 1; ctx.shadowOffsetY = 1;
+    ctx.fillText('Score: ' + score, cx, scoreY + 42);
+    ctx.restore();
+
+    const rx = cx - L.bw - L.g / 2;
+    drawBtn(rx, L.by, L.bw, L.bh, '#FF9A3E', '#E67E22', '#C0651A', '#B85A18');
+    ctx.fillStyle = '#fff'; ctx.font = '800 19px Nunito'; ctx.textAlign = 'center';
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+    ctx.fillText('\u0415\u0449\u0451 \u0440\u0430\u0437', rx + L.bw / 2, L.by + (L.bh - 4) / 2 + 1); ctx.restore();
+
+    const hx = cx + L.g / 2;
+    drawBtn(hx, L.by, L.bw, L.bh, '#5ECE5E', '#27AE60', '#1E8B4E', '#1A7A43');
+    ctx.fillStyle = '#fff'; ctx.font = '800 19px Nunito'; ctx.textAlign = 'center';
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+    ctx.fillText('\u0412 \u0445\u0430\u0431', hx + L.bw / 2, L.by + (L.bh - 4) / 2 + 1); ctx.restore();
   }
 
   // ── Game Loop ──
@@ -278,33 +336,64 @@ function startBeesFly(canvas, onGameOver) {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Pipes (both use flower images; top is flipped vertically)
+    // Pipes — 3D button-style columns
     for (const p of pipes) {
-      const img1 = p.pipeType === 0 ? imgPipeB1 : imgPipeB2;
-      const img2 = p.pipeType === 0 ? imgPipeB2 : imgPipeB1;
+      const col = PIPE_COLORS[p.colorIdx];
+      const capH = 18; // cap at pipe end near gap
+      const capExtra = 8; // cap wider than pipe body
 
-      // Top pipe — flower flipped upside-down, hanging from ceiling
+      // Top pipe column
       const topH = p.gapY;
-      if (topH > 0 && img2.complete) {
+      if (topH > 0) {
+        // Body shadow
+        rr(p.x + 4, -4, PIPE_WIDTH, topH + 4, 0);
+        ctx.fillStyle = col.shadow; ctx.fill();
+        // Body gradient
+        const gt = ctx.createLinearGradient(p.x, 0, p.x + PIPE_WIDTH, 0);
+        gt.addColorStop(0, col.top); gt.addColorStop(1, col.bot);
+        rr(p.x, -4, PIPE_WIDTH, topH + 4, 0);
+        ctx.fillStyle = gt; ctx.fill();
+        // Border
+        ctx.strokeStyle = col.border; ctx.lineWidth = 2.5; ctx.stroke();
+        // Gloss
         ctx.save();
-        ctx.translate(p.x, 0);
-        ctx.translate(0, topH);
-        ctx.scale(1, -1);
-        ctx.drawImage(img2, 0, 0, PIPE_WIDTH, topH);
+        ctx.beginPath(); ctx.rect(p.x + 5, -4, PIPE_WIDTH * 0.35, topH + 4); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fillRect(p.x + 5, -4, PIPE_WIDTH * 0.35, topH + 4);
         ctx.restore();
-      } else if (topH > 0) {
-        ctx.fillStyle = '#2d8c2d';
-        ctx.fillRect(p.x + 10, 0, PIPE_WIDTH - 20, topH);
+        // Cap at bottom of top pipe
+        rr(p.x - capExtra, topH - capH, PIPE_WIDTH + capExtra * 2, capH, 8);
+        const gc = ctx.createLinearGradient(p.x, topH - capH, p.x + PIPE_WIDTH, topH - capH);
+        gc.addColorStop(0, col.top); gc.addColorStop(1, col.bot);
+        ctx.fillStyle = gc; ctx.fill();
+        ctx.strokeStyle = col.border; ctx.lineWidth = 2; ctx.stroke();
       }
 
-      // Bottom pipe — flower growing up from ground
+      // Bottom pipe column
       const botY = p.gapY + GAP_SIZE;
       const botH = H - botY;
-      if (botH > 0 && img1.complete) {
-        ctx.drawImage(img1, p.x, botY, PIPE_WIDTH, botH);
-      } else if (botH > 0) {
-        ctx.fillStyle = '#e84b9b';
-        ctx.fillRect(p.x + 5, botY, PIPE_WIDTH - 10, botH);
+      if (botH > 0) {
+        // Body shadow
+        rr(p.x + 4, botY, PIPE_WIDTH, botH + 4, 0);
+        ctx.fillStyle = col.shadow; ctx.fill();
+        // Body gradient
+        const gb = ctx.createLinearGradient(p.x, 0, p.x + PIPE_WIDTH, 0);
+        gb.addColorStop(0, col.top); gb.addColorStop(1, col.bot);
+        rr(p.x, botY, PIPE_WIDTH, botH + 4, 0);
+        ctx.fillStyle = gb; ctx.fill();
+        ctx.strokeStyle = col.border; ctx.lineWidth = 2.5; ctx.stroke();
+        // Gloss
+        ctx.save();
+        ctx.beginPath(); ctx.rect(p.x + 5, botY, PIPE_WIDTH * 0.35, botH + 4); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fillRect(p.x + 5, botY, PIPE_WIDTH * 0.35, botH + 4);
+        ctx.restore();
+        // Cap at top of bottom pipe
+        rr(p.x - capExtra, botY, PIPE_WIDTH + capExtra * 2, capH, 8);
+        const gc2 = ctx.createLinearGradient(p.x, botY, p.x + PIPE_WIDTH, botY);
+        gc2.addColorStop(0, col.top); gc2.addColorStop(1, col.bot);
+        ctx.fillStyle = gc2; ctx.fill();
+        ctx.strokeStyle = col.border; ctx.lineWidth = 2; ctx.stroke();
       }
 
       // Honey drop
@@ -344,7 +433,7 @@ function startBeesFly(canvas, onGameOver) {
 
     // Score display
     ctx.save();
-    ctx.font = 'bold 44px sans-serif';
+    ctx.font = 'bold 44px Fredoka One';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 4;
     ctx.strokeText(score, W / 2, 60);
@@ -356,7 +445,7 @@ function startBeesFly(canvas, onGameOver) {
     if (!started) {
       ctx.save();
       ctx.globalAlpha = 0.5 + Math.sin(Date.now() * 0.005) * 0.5;
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 22px Nunito'; ctx.textAlign = 'center';
       ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
       ctx.fillText('Tap to fly!', W / 2, H * 0.55);
       ctx.restore();

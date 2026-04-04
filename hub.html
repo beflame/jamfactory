@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jam Factory – Hub</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { margin:0; overflow:hidden; background:#000; }
+
+#app {
+  max-width:390px; height:100dvh; margin:0 auto;
+  display:flex; flex-direction:column;
+  position:relative; overflow:hidden;
+}
+
+/* ── VIDEO / STATIC BG ── */
+.factory-bg {
+  position:absolute; inset:0; z-index:0;
+}
+.factory-bg video,
+.factory-bg .static-bg {
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  object-fit:cover; transition:opacity 0.8s;
+}
+.factory-bg .static-bg { z-index:0; }
+
+/* ── TOP BAR ── */
+.top-bar {
+  position:relative; top:10px; left:12px; right:12px;
+  display:flex; justify-content:space-between;
+  z-index:10; padding:0 0 0 0; margin:0 12px;
+}
+.top-bar-left, .top-bar-right { display:flex; gap:6px; }
+.capsule {
+  display:flex; align-items:center; gap:5px;
+  background:rgba(40,20,10,0.7);
+  border-radius:20px; padding:5px 12px 5px 8px;
+}
+.capsule img { width:22px; height:22px; }
+.capsule .coin-emoji { font-size:18px; line-height:22px; }
+.capsule span {
+  font:700 17px sans-serif; color:#fff;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.5);
+  letter-spacing:0.5px;
+}
+
+/* ── TITLE AREA ── */
+.title-area {
+  margin-top:10px;
+  display:flex; flex-direction:column; align-items:center;
+  position:relative; z-index:10;
+}
+.plank-wrap { position:relative; width:90%; text-align:center; }
+.plank-wrap img { width:100%; height:auto; display:block; }
+.plank-wrap span {
+  position:absolute; top:45%; left:50%;
+  transform:translate(-50%,-50%); z-index:2;
+  color:#fff; font:italic 700 15px sans-serif;
+  text-shadow:0 0 8px rgba(0,0,0,0.9), 2px 2px 4px rgba(0,0,0,0.8);
+  letter-spacing:0.5px; white-space:nowrap;
+}
+
+/* ── CENTER PANEL ── */
+.center-area {
+  flex:1; display:flex; align-items:center; justify-content:center;
+  position:relative; z-index:10; padding:0 20px;
+}
+.production-panel {
+  position:relative; width:100%; max-width:340px;
+}
+.panel-bg {
+  position:absolute; inset:0; z-index:0;
+}
+.panel-bg img { width:100%; height:100%; object-fit:fill; }
+.panel-content {
+  position:relative; z-index:1;
+  padding:28px 24px 24px;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+}
+.panel-title {
+  font:bold 20px sans-serif; color:#4a2000;
+  text-shadow:0 1px 0 rgba(255,255,255,0.3);
+}
+.panel-subtitle {
+  font:500 13px sans-serif; color:#8B6340;
+}
+.panel-coins {
+  font:bold 32px sans-serif; color:#D4A017;
+  text-shadow:1px 2px 2px rgba(0,0,0,0.15);
+}
+.panel-invested {
+  font:600 13px sans-serif; color:#7B5B3A;
+}
+
+/* Progress bar */
+.progress-track {
+  width:100%; height:28px; position:relative;
+  margin-top:4px;
+}
+.progress-track .bar-bg-img {
+  position:absolute; top:0; left:0; width:100%; height:100%; object-fit:fill; z-index:1;
+}
+.progress-fill-wrap {
+  position:absolute; top:3px; left:5px; bottom:3px; right:6px;
+  overflow:hidden; z-index:2; border-radius:10px;
+}
+.progress-fill-wrap img {
+  height:100%; width:100%; display:block; object-fit:fill;
+}
+.progress-label {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:3; font:bold 11px sans-serif; color:#fff;
+  text-shadow:1px 1px 1px rgba(0,0,0,0.5);
+}
+
+/* ── BUTTONS ROW ── */
+.buttons-row {
+  display:flex; gap:8px; padding:0 16px 4px;
+  position:relative; z-index:10;
+}
+.game-btn {
+  position:relative; flex:1; height:52px;
+  border:none; outline:none; background:transparent;
+  cursor:pointer; overflow:hidden;
+}
+.game-btn img { position:absolute; top:0; left:0; width:100%; height:100%; object-fit:fill; }
+.game-btn span {
+  position:relative; z-index:1; color:#fff; font-family:sans-serif;
+  transform:translateY(-2px); display:inline-block;
+}
+.game-btn.btn-invest span  { font:700 14px sans-serif; text-shadow:1px 2px 2px rgba(100,30,0,0.6); }
+.game-btn.btn-collect span { font:700 14px sans-serif; text-shadow:1px 2px 2px rgba(0,60,0,0.6); }
+.game-btn.btn-upgrade span { font:700 14px sans-serif; text-shadow:1px 2px 2px rgba(80,50,10,0.6); }
+.game-btn:active { transform:scale(0.97); }
+
+/* ── INVEST POPUP ── */
+.popup-overlay {
+  display:none; position:fixed; inset:0; z-index:100;
+  background:rgba(0,0,0,0.5);
+  align-items:center; justify-content:center;
+}
+.popup-overlay.show { display:flex; }
+.popup-box {
+  position:relative; width:300px; padding:24px 20px 20px;
+  border-radius:20px; text-align:center; overflow:hidden;
+}
+.popup-box-bg { position:absolute; inset:0; z-index:0; }
+.popup-box-bg img { width:100%; height:100%; object-fit:fill; }
+.popup-box-content { position:relative; z-index:1; }
+.popup-title { font:bold 20px sans-serif; color:#4a2000; margin-bottom:12px; }
+.invest-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;
+}
+.invest-option {
+  position:relative; height:44px; border:none; outline:none;
+  background:transparent; cursor:pointer; overflow:hidden;
+}
+.invest-option img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.invest-option span {
+  position:relative; z-index:1; color:#fff; font:bold 15px sans-serif;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.5);
+}
+.invest-option:active { transform:scale(0.96); }
+.popup-cancel {
+  position:relative; width:140px; height:44px; margin-top:4px;
+  border:none; outline:none; background:transparent;
+  cursor:pointer; overflow:hidden;
+}
+.popup-cancel img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.popup-cancel span {
+  position:relative; z-index:1; color:#fff; font:bold 15px sans-serif;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.5);
+}
+
+/* ── TOAST ── */
+.toast {
+  position:fixed; top:80px; left:50%; transform:translateX(-50%);
+  background:rgba(40,20,10,0.85); color:#fff;
+  font:bold 14px sans-serif; padding:10px 24px;
+  border-radius:20px; z-index:200;
+  opacity:0; transition:opacity 0.3s;
+  pointer-events:none;
+}
+.toast.show { opacity:1; }
+
+/* ── NAVBAR ── */
+.navbar {
+  height:72px; flex-shrink:0; margin-top:8px;
+  background:url(assets/hub/navbar_bg_trimmed.png) center/100% 100% no-repeat;
+  display:flex; justify-content:space-around; align-items:center; padding:0 16px;
+  position:relative; z-index:10;
+}
+.nav-icon { width:50px; height:50px; object-fit:contain; cursor:pointer; opacity:0.45; transition:opacity 0.15s; }
+.nav-icon.active { opacity:1; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- FACTORY BACKGROUND -->
+  <div class="factory-bg" id="factory-bg">
+    <video id="vid1" muted playsinline autoplay
+      style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;transition:opacity 0.8s;">
+    </video>
+    <video id="vid2" muted playsinline
+      style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 0.8s;">
+    </video>
+  </div>
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="capsule">
+        <img src="assets/hub/icon_jam_trimmed.png" alt="">
+        <span id="jam-count">0</span>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <div class="capsule">
+        <span class="coin-emoji">&#x1FA99;</span>
+        <span id="coin-count">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <div class="title-area">
+    <div class="plank-wrap">
+      <img src="assets/hub/plank_title_trimmed.png" alt="">
+      <span id="level-text">Level 1 Factory</span>
+    </div>
+  </div>
+
+  <!-- CENTER — PRODUCTION PANEL -->
+  <div class="center-area">
+    <div class="production-panel">
+      <div class="panel-bg"><img src="assets/hub/panel_popup_trimmed.png" alt=""></div>
+      <div class="panel-content">
+        <div class="panel-title">Producing...</div>
+        <div class="panel-coins" id="pending-coins">0 &#x1FA99;</div>
+        <div class="panel-subtitle">coins ready to collect</div>
+        <div class="panel-invested" id="invested-text">Invested: 0 jam</div>
+
+        <div class="progress-track">
+          <img class="bar-bg-img" src="assets/hub/bar_bg_trimmed.png" alt="">
+          <div class="progress-fill-wrap">
+            <img id="progress-fill" src="assets/hub/bar_fill_yellow_trimmed.png" alt="">
+          </div>
+          <span class="progress-label" id="progress-label">0%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="buttons-row">
+    <button class="game-btn btn-invest" id="btn-invest">
+      <img src="assets/hub/btn_orange_trimmed.png" alt="">
+      <span>Invest</span>
+    </button>
+    <button class="game-btn btn-collect" id="btn-collect">
+      <img src="assets/hub/btn_green_trimmed.png" alt="">
+      <span id="collect-text">Collect 0 &#x1FA99;</span>
+    </button>
+    <button class="game-btn btn-upgrade" id="btn-upgrade">
+      <img src="assets/hub/btn_wood_trimmed.png" alt="">
+      <span id="upgrade-text">Up: 500</span>
+    </button>
+  </div>
+
+  <!-- INVEST POPUP -->
+  <div class="popup-overlay" id="invest-popup">
+    <div class="popup-box">
+      <div class="popup-box-bg"><img src="assets/hub/panel_popup_trimmed.png" alt=""></div>
+      <div class="popup-box-content">
+        <div class="popup-title">Invest Jam</div>
+        <div class="invest-grid">
+          <button class="invest-option" data-amount="100">
+            <img src="assets/hub/btn_orange_trimmed.png" alt="">
+            <span>100</span>
+          </button>
+          <button class="invest-option" data-amount="500">
+            <img src="assets/hub/btn_orange_trimmed.png" alt="">
+            <span>500</span>
+          </button>
+          <button class="invest-option" data-amount="1000">
+            <img src="assets/hub/btn_orange_trimmed.png" alt="">
+            <span>1000</span>
+          </button>
+          <button class="invest-option" data-amount="all">
+            <img src="assets/hub/btn_orange_trimmed.png" alt="">
+            <span>All</span>
+          </button>
+        </div>
+        <button class="popup-cancel" id="invest-cancel">
+          <img src="assets/hub/btn_wood_trimmed.png" alt="">
+          <span>Cancel</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <img class="nav-icon active" src="assets/hub/icon_hub_trimmed.png" alt="Hub">
+    <img class="nav-icon" src="assets/hub/icon_games_trimmed.png" alt="Games" onclick="window.location.href='games.html'">
+    <img class="nav-icon" src="assets/hub/icon_jemchik_trimmed.png" alt="Jemchik" onclick="window.location.href='jemchik.html'">
+    <img class="nav-icon" src="assets/hub/icon_profile_trimmed.png" alt="Profile" onclick="window.location.href='profile.html'">
+  </nav>
+
+</div>
+
+<script src="src/managers/GameManager.js"></script>
+<script>
+// ── Init ──
+GameManager.load();
+GameManager.checkStreak();
+GameManager.updateBars();
+
+// ── Toast helper ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// ── Video / Static BG ──
+(function initBackground() {
+  const level = GameManager.getFactoryLevel();
+  let epoch;
+  if (level <= 5) epoch = 'factory_epoch1.mp4';
+  else if (level <= 10) epoch = 'factory_epoch2.mp4';
+  else if (level <= 15) epoch = 'factory_epoch3.mp4';
+  else epoch = 'factory_epoch4.mp4';
+
+  const videoSrc = 'assets/hub/factory_videos/' + epoch;
+  const v1 = document.getElementById('vid1');
+  const v2 = document.getElementById('vid2');
+
+  // Try to load video; fallback to static image
+  v1.src = videoSrc;
+  v2.src = videoSrc;
+
+  let videoFailed = false;
+  v1.addEventListener('error', function() {
+    if (videoFailed) return;
+    videoFailed = true;
+    // Fallback to static image
+    v1.style.display = 'none';
+    v2.style.display = 'none';
+    const lvNum = Math.min(level, 10);
+    const lvStr = lvNum < 10 ? '0' + lvNum : '' + lvNum;
+    const bg = document.getElementById('factory-bg');
+    const img = document.createElement('div');
+    img.className = 'static-bg';
+    img.style.background = 'url(assets/hub/factory_levels/bg_factory_lv' + lvStr + '_trimmed.png) center/cover no-repeat';
+    bg.appendChild(img);
+  });
+
+  // Cross-fade loop
+  v1.addEventListener('timeupdate', function() {
+    if (v1.duration - v1.currentTime < 0.8) {
+      v2.currentTime = 0; v2.play();
+      v2.style.opacity = '1'; v1.style.opacity = '0';
+    }
+  });
+  v2.addEventListener('timeupdate', function() {
+    if (v2.duration - v2.currentTime < 0.8) {
+      v1.currentTime = 0; v1.play();
+      v1.style.opacity = '1'; v2.style.opacity = '0';
+    }
+  });
+})();
+
+// ── Refresh UI ──
+function refreshHub() {
+  document.getElementById('jam-count').textContent = GameManager.getJam().toLocaleString();
+  document.getElementById('coin-count').textContent = GameManager.getCoins().toLocaleString();
+  document.getElementById('level-text').textContent =
+    'Level ' + GameManager.getFactoryLevel() + ' Factory';
+
+  const pending = GameManager.getPendingCoins();
+  document.getElementById('pending-coins').innerHTML = pending + ' &#x1FA99;';
+  document.getElementById('collect-text').innerHTML = 'Collect ' + pending + ' &#x1FA99;';
+
+  const invested = GameManager.getFactoryJamInvested();
+  document.getElementById('invested-text').textContent = 'Invested: ' + invested + ' jam';
+  document.getElementById('upgrade-text').textContent = 'Up: ' + GameManager.getUpgradeCost();
+
+  // Progress bar: how much of invested jam has been converted
+  const maxCoins = Math.floor(invested / 50);
+  const pct = maxCoins > 0 ? Math.min(100, Math.round((pending / maxCoins) * 100)) : 0;
+  document.getElementById('progress-fill').style.clipPath = 'inset(0 ' + (100 - pct) + '% 0 0)';
+  document.getElementById('progress-label').textContent = pct + '%';
+}
+refreshHub();
+
+// Auto-refresh every 10s
+setInterval(refreshHub, 10000);
+
+// ── Collect ──
+document.getElementById('btn-collect').addEventListener('click', function() {
+  const collected = GameManager.collectCoins();
+  if (collected > 0) {
+    showToast('+' + collected + ' coins collected!');
+    refreshHub();
+  } else {
+    showToast('Nothing to collect yet');
+  }
+});
+
+// ── Upgrade ──
+document.getElementById('btn-upgrade').addEventListener('click', function() {
+  if (GameManager.upgradeFactory()) {
+    showToast('Factory upgraded to Level ' + GameManager.getFactoryLevel() + '!');
+    refreshHub();
+  } else {
+    showToast('Not enough jam!');
+  }
+});
+
+// ── Invest popup ──
+document.getElementById('btn-invest').addEventListener('click', function() {
+  document.getElementById('invest-popup').classList.add('show');
+});
+
+document.getElementById('invest-cancel').addEventListener('click', function() {
+  document.getElementById('invest-popup').classList.remove('show');
+});
+
+document.getElementById('invest-popup').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('invest-popup')) {
+    document.getElementById('invest-popup').classList.remove('show');
+  }
+});
+
+document.querySelectorAll('.invest-option').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    const amountAttr = btn.getAttribute('data-amount');
+    let amount;
+    if (amountAttr === 'all') {
+      amount = GameManager.getJam();
+    } else {
+      amount = parseInt(amountAttr);
+    }
+    if (amount <= 0) {
+      showToast('No jam to invest!');
+      document.getElementById('invest-popup').classList.remove('show');
+      return;
+    }
+    if (GameManager.investJam(amount)) {
+      showToast('Invested ' + amount + ' jam!');
+    } else {
+      // Try investing whatever we have
+      const have = GameManager.getJam();
+      if (have > 0 && GameManager.investJam(have)) {
+        showToast('Invested ' + have + ' jam!');
+      } else {
+        showToast('Not enough jam!');
+      }
+    }
+    document.getElementById('invest-popup').classList.remove('show');
+    refreshHub();
+  });
+});
+</script>
+</body>
+</html>

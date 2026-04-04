@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jam Factory – Profile</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { margin:0; overflow:hidden; background:#000; }
+
+#app {
+  max-width:390px; height:100dvh; margin:0 auto;
+  display:flex; flex-direction:column;
+  position:relative; overflow:hidden;
+  background:url(assets/profile/bg_profile_page.png) center/cover no-repeat;
+}
+
+/* ── TOP BAR ── */
+.top-bar {
+  position:absolute; top:10px; left:12px; right:12px;
+  display:flex; justify-content:flex-end; z-index:10;
+}
+.capsule {
+  display:flex; align-items:center; gap:5px;
+  background:rgba(93,58,26,0.15);
+  border-radius:20px; padding:5px 12px 5px 8px;
+}
+.capsule img { width:22px; height:22px; }
+.capsule span {
+  font:700 17px sans-serif; color:#5D3A1A;
+  letter-spacing:0.5px;
+}
+
+/* ── TITLE AREA ── */
+.title-area {
+  margin-top:46px;
+  display:flex; flex-direction:column; align-items:center;
+  position:relative; z-index:1;
+}
+.plank-wrap {
+  position:relative; width:90%; text-align:center;
+}
+.plank-wrap img { width:100%; height:auto; display:block; }
+.plank-wrap span {
+  position:absolute; top:45%; left:50%;
+  transform:translate(-50%,-50%); z-index:2;
+  color:#fff; font:italic 700 18px sans-serif;
+  text-shadow:0 0 8px rgba(0,0,0,0.9), 2px 2px 4px rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+
+/* ── SCROLLABLE CONTENT ── */
+.scroll-content {
+  flex:1; overflow-y:auto; position:relative; z-index:1;
+  padding:12px 0 8px;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* ── AVATAR BLOCK ── */
+.avatar-block {
+  display:flex; flex-direction:column; align-items:center;
+  margin-bottom:16px;
+}
+.avatar-container {
+  position:relative; width:180px; height:180px;
+}
+.avatar-container .layer-bg {
+  position:absolute; inset:8px; z-index:1;
+  border-radius:10px; overflow:hidden;
+}
+.avatar-container .layer-bg img {
+  width:100%; height:100%; object-fit:cover;
+}
+.avatar-container .layer-frame {
+  position:absolute; z-index:2;
+  inset:0;
+}
+.avatar-container .layer-frame img {
+  width:100%; height:100%; object-fit:contain;
+}
+.avatar-container .layer-avatar {
+  position:absolute; z-index:3;
+  top:50%; left:50%; width:110px; height:110px;
+  transform:translate(-50%,-50%);
+}
+.avatar-container .layer-avatar img {
+  width:100%; height:100%; object-fit:contain;
+}
+.avatar-name {
+  font:bold 20px sans-serif; color:#5D3A1A; margin-top:8px;
+}
+.avatar-level {
+  font:500 13px sans-serif; color:#A08060; margin-top:1px;
+}
+
+/* ── STATS ── */
+.stats-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:8px; padding:0 20px; margin-bottom:16px;
+}
+.stat-card {
+  background:rgba(255,255,255,0.7);
+  border:0.5px solid rgba(180,140,90,0.2);
+  border-radius:14px; padding:10px 12px;
+  display:flex; flex-direction:column; align-items:center;
+}
+.stat-card .stat-icon { font-size:20px; margin-bottom:2px; }
+.stat-card .stat-label {
+  font:500 11px sans-serif; color:#A08060;
+}
+.stat-card .stat-value {
+  font:bold 18px sans-serif; color:#5D3A1A; margin-top:2px;
+}
+
+/* ── SECTION ── */
+.section { margin-bottom:14px; }
+.section-title {
+  font-size:15px; font-weight:500; color:#5D3A1A;
+  margin-bottom:8px; padding-left:20px;
+}
+.section-scroll {
+  display:flex; gap:12px; overflow-x:auto;
+  padding:0 20px 4px;
+  -webkit-overflow-scrolling:touch;
+}
+.section-scroll::-webkit-scrollbar { display:none; }
+
+/* ── ITEM CARD ── */
+.item-card {
+  flex-shrink:0; display:flex; flex-direction:column;
+  align-items:center; cursor:pointer;
+  position:relative; transition:transform 0.1s;
+}
+.item-card:active { transform:scale(0.95); }
+
+/* Wooden square base */
+.item-square {
+  position:relative;
+}
+.item-square .sq-bg {
+  display:block; object-fit:contain;
+}
+.item-square .sq-content {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  object-fit:contain;
+}
+
+/* Sizes per type */
+.item-card.type-avatar .item-square { width:60px; height:60px; }
+.item-card.type-avatar .sq-bg { width:60px; height:60px; }
+.item-card.type-avatar .sq-content { width:46px; height:46px; }
+
+.item-card.type-frame .item-square { width:68px; height:68px; }
+.item-card.type-frame .sq-bg { width:68px; height:68px; }
+.item-card.type-frame .sq-content { width:56px; height:56px; }
+
+.item-card.type-bg .item-square { width:68px; height:68px; }
+.item-card.type-bg .sq-bg { width:68px; height:68px; }
+.item-card.type-bg .sq-content-bg {
+  position:absolute; inset:8px;
+  border-radius:6px; overflow:hidden;
+}
+.item-card.type-bg .sq-content-bg img {
+  width:100%; height:100%; object-fit:cover;
+}
+
+/* Selected state */
+.item-card.selected .item-square {
+  outline:2px solid #FFD700;
+  outline-offset:2px;
+  border-radius:10px;
+}
+
+/* Locked state */
+.item-card.locked .item-square { opacity:0.5; }
+.item-card .lock-badge {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  font-size:18px; z-index:5;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+}
+
+/* Price tag */
+.price-tag {
+  font-size:10px; color:#A08060; margin-top:3px;
+  white-space:nowrap; text-align:center;
+}
+.price-tag.free { color:#4CAF50; font-weight:500; }
+
+/* ── POPUP ── */
+.popup-overlay {
+  display:none; position:fixed; inset:0; z-index:100;
+  background:rgba(0,0,0,0.5);
+  align-items:center; justify-content:center;
+}
+.popup-overlay.show { display:flex; }
+.popup-box {
+  position:relative; width:300px; padding:24px 20px 20px;
+  border-radius:20px; text-align:center; overflow:hidden;
+}
+.popup-box-bg {
+  position:absolute; inset:0; z-index:0;
+}
+.popup-box-bg img { width:100%; height:100%; object-fit:fill; }
+.popup-box-content { position:relative; z-index:1; }
+.popup-title { font:bold 20px sans-serif; color:#4a2000; margin-bottom:6px; }
+.popup-preview {
+  width:80px; height:80px; object-fit:contain;
+  margin:8px auto; display:block;
+}
+.popup-price { font:bold 18px sans-serif; color:#7B2060; margin:8px 0; }
+.popup-btns { display:flex; gap:10px; justify-content:center; margin-top:12px; }
+.popup-btn {
+  position:relative; width:120px; height:44px;
+  border:none; outline:none; background:transparent;
+  cursor:pointer; overflow:hidden;
+}
+.popup-btn img {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:fill;
+}
+.popup-btn span {
+  position:relative; z-index:1;
+  color:#fff; font:bold 15px sans-serif;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.5);
+}
+
+/* ── NAVBAR ── */
+.navbar {
+  height:72px; flex-shrink:0; margin-top:auto;
+  background:url(assets/hub/navbar_bg_trimmed.png) center/100% 100% no-repeat;
+  display:flex; justify-content:space-around; align-items:center;
+  padding:0 16px; position:relative; z-index:10;
+}
+.nav-icon {
+  width:50px; height:50px; object-fit:contain;
+  cursor:pointer; opacity:0.45; transition:opacity 0.15s;
+}
+.nav-icon.active { opacity:1; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="capsule">
+      <img src="assets/hub/icon_jam_trimmed.png" alt="">
+      <span id="jam-count">0</span>
+    </div>
+    <div class="capsule" style="margin-left:6px;">
+      <span class="coin-emoji" style="font-size:18px;line-height:22px;">&#x1FA99;</span>
+      <span id="coin-count">0</span>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <div class="title-area">
+    <div class="plank-wrap">
+      <img src="assets/hub/plank_title_trimmed.png" alt="">
+      <span>Profile</span>
+    </div>
+  </div>
+
+  <!-- SCROLLABLE CONTENT -->
+  <div class="scroll-content">
+
+    <!-- AVATAR BLOCK -->
+    <div class="avatar-block">
+      <div class="avatar-container">
+        <div class="layer-bg"><img id="cur-bg" src="" alt=""></div>
+        <div class="layer-frame"><img id="cur-frame" src="" alt=""></div>
+        <div class="layer-avatar"><img id="cur-avatar" src="" alt=""></div>
+      </div>
+      <div class="avatar-name" id="profile-name">Droplet</div>
+      <div class="avatar-level" id="profile-level">Level 1</div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-icon">&#x1FAD9;</span>
+        <span class="stat-label">Total Jam</span>
+        <span class="stat-value" id="stat-jam">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">&#x1F3C6;</span>
+        <span class="stat-label">Best ZigZag</span>
+        <span class="stat-value" id="stat-best">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">&#x1F3AE;</span>
+        <span class="stat-label">Games Played</span>
+        <span class="stat-value" id="stat-games">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">&#x1F525;</span>
+        <span class="stat-label">Day Streak</span>
+        <span class="stat-value" id="stat-streak">1</span>
+      </div>
+    </div>
+
+    <!-- AVATARS -->
+    <div class="section">
+      <div class="section-title">Avatars</div>
+      <div class="section-scroll" id="avatars-scroll"></div>
+    </div>
+
+    <!-- FRAMES -->
+    <div class="section">
+      <div class="section-title">Frames</div>
+      <div class="section-scroll" id="frames-scroll"></div>
+    </div>
+
+    <!-- BACKGROUNDS -->
+    <div class="section">
+      <div class="section-title">Backgrounds</div>
+      <div class="section-scroll" id="bgs-scroll"></div>
+    </div>
+
+  </div>
+
+  <!-- PURCHASE POPUP -->
+  <div class="popup-overlay" id="popup">
+    <div class="popup-box">
+      <div class="popup-box-bg"><img src="assets/hub/panel_popup_trimmed.png" alt=""></div>
+      <div class="popup-box-content">
+        <div class="popup-title" id="popup-title">Unlock?</div>
+        <img class="popup-preview" id="popup-preview" src="" alt="">
+        <div class="popup-price" id="popup-price"></div>
+        <div class="popup-btns">
+          <button class="popup-btn" id="popup-cancel">
+            <img src="assets/hub/btn_orange_trimmed.png" alt="">
+            <span>Cancel</span>
+          </button>
+          <button class="popup-btn" id="popup-buy">
+            <img src="assets/hub/btn_green_trimmed.png" alt="">
+            <span>Buy</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <img class="nav-icon" src="assets/hub/icon_hub_trimmed.png" alt="Hub" onclick="window.location.href='hub.html'">
+    <img class="nav-icon" src="assets/hub/icon_games_trimmed.png" alt="Games" onclick="window.location.href='games.html'">
+    <img class="nav-icon" src="assets/hub/icon_jemchik_trimmed.png" alt="Jemchik" onclick="window.location.href='jemchik.html'">
+    <img class="nav-icon active" src="assets/hub/icon_profile_trimmed.png" alt="Profile">
+  </nav>
+</div>
+
+<script src="src/managers/GameManager.js"></script>
+<script>
+// ═══════════════════════════════════════════
+// INIT GameManager
+// ═══════════════════════════════════════════
+GameManager.load();
+GameManager.checkStreak();
+GameManager.updateBars();
+
+// ═══════════════════════════════════════════
+// DATA (id = GameManager key, file = asset filename)
+// ═══════════════════════════════════════════
+const AVATARS = [
+  { id:'avatar_builder',          file:'avatar_builder',          price:0 },
+  { id:'avatar_chef',             file:'avatar_chef',             price:50 },
+  { id:'avatar_architect',        file:'avatar_architect',        price:50 },
+  { id:'avatar_owner',            file:'avatar_owner',            price:100 },
+  { id:'avatar_sweetlover',       file:'avatar_sweetlover',       price:100 },
+  { id:'avatar_farmer',           file:'avatar_farmer',           price:100 },
+  { id:'avatar_bee',              file:'avatar_bee',              price:150 },
+  { id:'avatar_bear',             file:'avatar_bear',             price:150 },
+  { id:'avatar_fox',              file:'avatar_fox',              price:150 },
+  { id:'avatar_hedgehog',         file:'avatar_hedgehog',         price:200 },
+  { id:'avatar_cat',              file:'avatar_cat',              price:200 },
+  { id:'avatar_bird',             file:'avatar_bird',             price:200 },
+  { id:'avatar_jam_red',          file:'avatar_jam_red',          price:300 },
+  { id:'avatar_jam_gold',         file:'avatar_jam_gold',         price:300 },
+  { id:'avatar_jam_crystal',      file:'avatar_jam_crystal',      price:500 },
+  { id:'avatar_strawberry',       file:'avatar_strawberry',       price:400 },
+  { id:'avatar_strawberry_hero',  file:'avatar_strawberry_hero',  price:500 },
+  { id:'avatar_snowman',          file:'avatar_snowman',          price:500 },
+  { id:'avatar_scientist',        file:'avatar_scientist',        price:800 },
+];
+
+const FRAMES = [
+  { id:'frame_wood_light',  file:'frame_wood_light',  price:0 },
+  { id:'frame_paper',       file:'frame_paper',       price:50 },
+  { id:'frame_kitchen',     file:'frame_kitchen',     price:100 },
+  { id:'frame_jam',         file:'frame_jam',         price:150 },
+  { id:'frame_metal',       file:'frame_metal',       price:200 },
+  { id:'frame_gold',        file:'frame_gold',        price:300 },
+  { id:'frame_berry',       file:'frame_berry',       price:400 },
+  { id:'frame_rainbow',     file:'frame_rainbow',     price:400 },
+  { id:'frame_crystal',     file:'frame_crystal',     price:500 },
+  { id:'frame_steampunk',   file:'frame_steampunk',   price:600 },
+  { id:'frame_fire',        file:'frame_fire',        price:800 },
+];
+
+const BACKGROUNDS = [
+  { id:'bg_profile_kitchen',  file:'bg_profile_kitchen',  price:0 },
+  { id:'bg_profile_garden',   file:'bg_profile_garden',   price:100 },
+  { id:'bg_profile_factory',  file:'bg_profile_factory',  price:150 },
+  { id:'bg_profile_forest',   file:'bg_profile_forest',   price:200 },
+  { id:'bg_profile_autumn',   file:'bg_profile_autumn',   price:250 },
+  { id:'bg_profile_beach',    file:'bg_profile_beach',    price:300 },
+  { id:'bg_profile_candy',    file:'bg_profile_candy',    price:400 },
+  { id:'bg_profile_snow',     file:'bg_profile_snow',     price:400 },
+  { id:'bg_profile_night',    file:'bg_profile_night',    price:500 },
+  { id:'bg_profile_space',    file:'bg_profile_space',    price:700 },
+];
+
+const WOOD_SQ = 'assets/profile/wooden_square_trimmed.png';
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+function assetPath(file) {
+  return 'assets/profile/' + file + '_trimmed.png';
+}
+function bgPath(file) {
+  return 'assets/profile/' + file + '.png';
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function refreshAll() {
+  // Currency counts
+  document.getElementById('jam-count').textContent  = GameManager.getJam().toLocaleString();
+  document.getElementById('coin-count').textContent = GameManager.getCoins().toLocaleString();
+
+  // Avatar block layers
+  const selAvatar = GameManager.getSelectedAvatar();
+  const selFrame  = GameManager.getSelectedFrame();
+  const selBg     = GameManager.getSelectedBg();
+
+  const av = AVATARS.find(a => a.id === selAvatar)     || AVATARS[0];
+  const fr = FRAMES.find(f => f.id === selFrame)        || FRAMES[0];
+  const bg = BACKGROUNDS.find(b => b.id === selBg)      || BACKGROUNDS[0];
+  document.getElementById('cur-avatar').src = assetPath(av.file);
+  document.getElementById('cur-frame').src  = assetPath(fr.file);
+  document.getElementById('cur-bg').src     = bgPath(bg.file);
+
+  // Name & level
+  document.getElementById('profile-name').textContent  = 'Droplet';
+  document.getElementById('profile-level').textContent = 'Level ' + GameManager.getFactoryLevel();
+
+  // Stats
+  document.getElementById('stat-jam').textContent    = GameManager.getJam().toLocaleString();
+  document.getElementById('stat-best').textContent   = GameManager.getBestScore('zigzag').toLocaleString();
+  document.getElementById('stat-games').textContent  = GameManager.getGamesPlayed();
+  document.getElementById('stat-streak').textContent = GameManager.getStreak();
+
+  // Sections
+  const unlockedAvatars = GameManager.getUnlockedAvatars();
+  const unlockedFrames  = GameManager.getUnlockedFrames();
+  const unlockedBgs     = GameManager.getUnlockedBgs();
+
+  renderSection('avatars-scroll', AVATARS, 'avatar', unlockedAvatars, selAvatar);
+  renderSection('frames-scroll',  FRAMES,  'frame',  unlockedFrames,  selFrame);
+  renderSection('bgs-scroll',     BACKGROUNDS, 'bg',  unlockedBgs,    selBg);
+}
+
+function renderSection(containerId, items, type, unlockedList, selectedId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+
+  items.forEach(item => {
+    const unlocked = unlockedList.includes(item.id);
+    const selected = selectedId === item.id;
+
+    const card = document.createElement('div');
+    card.className = 'item-card type-' + type + (selected ? ' selected' : '') + (!unlocked ? ' locked' : '');
+
+    // Square with content
+    const sq = document.createElement('div');
+    sq.className = 'item-square';
+
+    const sqBg = document.createElement('img');
+    sqBg.className = 'sq-bg';
+    sqBg.src = WOOD_SQ;
+    sq.appendChild(sqBg);
+
+    if (type === 'bg') {
+      const bgWrap = document.createElement('div');
+      bgWrap.className = 'sq-content-bg';
+      const bgImg = document.createElement('img');
+      bgImg.src = bgPath(item.file);
+      bgWrap.appendChild(bgImg);
+      sq.appendChild(bgWrap);
+    } else {
+      const content = document.createElement('img');
+      content.className = 'sq-content';
+      content.src = assetPath(item.file);
+      sq.appendChild(content);
+    }
+
+    card.appendChild(sq);
+
+    // Lock badge
+    if (!unlocked) {
+      const lock = document.createElement('div');
+      lock.className = 'lock-badge';
+      lock.textContent = '\uD83D\uDD12';
+      sq.appendChild(lock);
+    }
+
+    // Price tag
+    const price = document.createElement('div');
+    price.className = 'price-tag' + (item.price === 0 ? ' free' : '');
+    if (item.price === 0) {
+      price.textContent = 'Free';
+    } else {
+      price.innerHTML = '<img src="assets/hub/icon_jam_trimmed.png" style="width:10px;height:10px;vertical-align:-1px;margin-right:2px;">' + item.price;
+    }
+    card.appendChild(price);
+
+    card.addEventListener('click', () => onItemClick(type, item));
+    container.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════
+// ITEM CLICK / PURCHASE
+// ═══════════════════════════════════════════
+let pendingPurchase = null;
+
+function onItemClick(type, item) {
+  const unlockedList = type === 'avatar' ? GameManager.getUnlockedAvatars()
+                     : type === 'frame'  ? GameManager.getUnlockedFrames()
+                     : GameManager.getUnlockedBgs();
+
+  if (unlockedList.includes(item.id)) {
+    // Already unlocked — just select
+    if (type === 'avatar') GameManager.selectAvatar(item.id);
+    if (type === 'frame')  GameManager.selectFrame(item.id);
+    if (type === 'bg')     GameManager.selectBg(item.id);
+    refreshAll();
+  } else {
+    // Show purchase popup
+    pendingPurchase = { type, item };
+    document.getElementById('popup-title').textContent = 'Unlock?';
+    document.getElementById('popup-preview').src =
+      type === 'bg' ? bgPath(item.file) : assetPath(item.file);
+    document.getElementById('popup-price').textContent = '\uD83C\uDF6F ' + item.price + ' jam';
+    document.getElementById('popup-price').style.color =
+      GameManager.getJam() >= item.price ? '#4CAF50' : '#e74c3c';
+    document.getElementById('popup').classList.add('show');
+  }
+}
+
+document.getElementById('popup-cancel').addEventListener('click', () => {
+  document.getElementById('popup').classList.remove('show');
+  pendingPurchase = null;
+});
+
+document.getElementById('popup-buy').addEventListener('click', () => {
+  if (!pendingPurchase) return;
+  const { type, item } = pendingPurchase;
+
+  let success = false;
+  if (type === 'avatar') success = GameManager.buyAvatar(item.id, item.price);
+  if (type === 'frame')  success = GameManager.buyFrame(item.id, item.price);
+  if (type === 'bg')     success = GameManager.buyBg(item.id, item.price);
+
+  if (!success) {
+    document.getElementById('popup-title').textContent = 'Not enough jam!';
+    setTimeout(() => document.getElementById('popup').classList.remove('show'), 800);
+    pendingPurchase = null;
+    return;
+  }
+
+  document.getElementById('popup').classList.remove('show');
+  pendingPurchase = null;
+  refreshAll();
+});
+
+document.getElementById('popup').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('popup')) {
+    document.getElementById('popup').classList.remove('show');
+    pendingPurchase = null;
+  }
+});
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+refreshAll();
+</script>
+</body>
+</html>

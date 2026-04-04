@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jam Factory – Jemchik</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { margin:0; overflow:hidden; background:#000; }
+
+#app {
+  max-width:390px; height:100dvh; margin:0 auto;
+  display:flex; flex-direction:column;
+  position:relative; overflow:hidden;
+  background: url(assets/hub/bg_factory_lv01.png) center/cover no-repeat;
+}
+
+/* ── TOP BAR ── */
+.top-bar {
+  position:absolute; top:10px; left:12px; right:12px;
+  display:flex; justify-content:space-between;
+  z-index:10;
+}
+.top-bar-left, .top-bar-right { display:flex; gap:6px; }
+.capsule {
+  display:flex; align-items:center; gap:5px;
+  background:rgba(40,20,10,0.7);
+  border-radius:20px; padding:5px 12px 5px 8px;
+}
+.capsule img { width:22px; height:22px; }
+.capsule .coin-emoji { font-size:18px; line-height:22px; }
+.capsule span {
+  font:700 17px sans-serif; color:#fff;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.5);
+  letter-spacing:0.5px;
+}
+
+/* ── TITLE AREA ── */
+.title-area {
+  margin-top:46px;
+  display:flex; flex-direction:column; align-items:center;
+}
+.plank-wrap {
+  position:relative; width:90%; text-align:center;
+}
+.plank-wrap img { width:100%; height:auto; display:block; }
+.plank-wrap span {
+  position:absolute; top:45%; left:50%;
+  transform:translate(-50%,-50%); z-index:2;
+  color:#fff; font:italic 700 16px sans-serif;
+  text-shadow:0 0 8px rgba(0,0,0,0.9), 2px 2px 4px rgba(0,0,0,0.8);
+  letter-spacing:0.5px; white-space:nowrap;
+}
+.hanging-wrap {
+  position:relative; width:50%; text-align:center; margin-top:-2px;
+}
+.hanging-wrap img { width:100%; height:auto; display:block; }
+.hanging-wrap span {
+  position:absolute; top:40%; left:50%;
+  transform:translate(-50%,-50%); z-index:2;
+  color:#fff; font:900 26px sans-serif;
+  text-shadow:1px 2px 3px rgba(60,20,0,0.7);
+}
+
+/* ── JEMCHIK ── */
+.jemchik-area {
+  flex:1; display:flex; align-items:flex-end; justify-content:center;
+  min-height:0; padding-bottom:0; margin-bottom:12px;
+}
+.jemchik-area img {
+  width:52%; height:auto; max-height:240px;
+  cursor:pointer; object-fit:contain;
+}
+@keyframes bounce {
+  0%   { transform:translateY(0); }
+  35%  { transform:translateY(-18px); }
+  100% { transform:translateY(0); }
+}
+.jemchik-area img.bouncing { animation:bounce 0.3s ease; }
+
+/* ── BARS ── */
+.bars {
+  padding:0 16px;
+  display:flex; flex-direction:column; gap:7px;
+}
+.bar-row { display:flex; align-items:center; height:36px; }
+.bar-label {
+  width:72px; text-align:right; margin-right:10px;
+  font:700 15px sans-serif; color:#4a2000;
+  text-shadow:0 1px 0 rgba(255,255,255,0.4); flex-shrink:0;
+}
+.bar-track { flex:1; height:36px; position:relative; overflow:hidden; }
+.bar-track .bar-bg-img {
+  position:absolute; top:0; left:0;
+  width:100%; height:100%; object-fit:fill; z-index:1;
+}
+.bar-fill-wrap {
+  position:absolute; top:4px; left:6px; bottom:4px; right:8px;
+  overflow:hidden; z-index:2; border-radius:12px;
+}
+.bar-fill-wrap img { height:100%; width:100%; display:block; object-fit:fill; }
+
+/* ── BUTTONS ── */
+.buttons-row { display:flex; gap:12px; padding:8px 20px 0; }
+.game-btn {
+  position:relative; flex:1; height:52px;
+  border:none; outline:none; background:transparent;
+  cursor:pointer; overflow:hidden;
+}
+.game-btn img { position:absolute; top:0; left:0; width:100%; height:100%; object-fit:fill; }
+.game-btn span {
+  position:relative; z-index:1; color:#fff; font-family:sans-serif;
+  transform:translateY(-2px); display:inline-block;
+}
+.game-btn.btn-feed span { font:700 16px sans-serif; text-shadow:1px 2px 2px rgba(100,30,0,0.6); }
+.game-btn.btn-play span { font:700 16px sans-serif; text-shadow:1px 2px 2px rgba(0,60,0,0.6); }
+.game-btn:active { transform:scale(0.97); }
+
+/* ── WARDROBE ── */
+.wardrobe-section {
+  padding:8px 0 4px;
+}
+.wardrobe-title {
+  font:700 14px sans-serif; color:#4a2000;
+  text-shadow:0 1px 0 rgba(255,255,255,0.4);
+  padding:0 20px; margin-bottom:6px;
+}
+.wardrobe-scroll {
+  display:flex; gap:10px; overflow-x:auto;
+  padding:0 20px 4px;
+  -webkit-overflow-scrolling:touch;
+}
+.wardrobe-scroll::-webkit-scrollbar { display:none; }
+.hat-card {
+  flex-shrink:0; width:56px; height:56px;
+  background:rgba(255,255,255,0.4); border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font:24px sans-serif; cursor:pointer;
+  border:2px solid rgba(180,140,90,0.3);
+}
+.hat-card.locked { opacity:0.5; }
+
+/* ── TOAST ── */
+.toast {
+  position:fixed; top:80px; left:50%; transform:translateX(-50%);
+  background:rgba(40,20,10,0.85); color:#fff;
+  font:bold 14px sans-serif; padding:10px 24px;
+  border-radius:20px; z-index:200;
+  opacity:0; transition:opacity 0.3s;
+  pointer-events:none;
+}
+.toast.show { opacity:1; }
+
+/* ── NAVBAR ── */
+.navbar {
+  height:72px; flex-shrink:0; margin-top:8px;
+  background:url(assets/hub/navbar_bg_trimmed.png) center/100% 100% no-repeat;
+  display:flex; justify-content:space-around; align-items:center; padding:0 16px;
+}
+.nav-icon { width:50px; height:50px; object-fit:contain; cursor:pointer; opacity:0.45; transition:opacity 0.15s; }
+.nav-icon.active { opacity:1; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="capsule">
+        <img src="assets/hub/icon_jam_trimmed.png" alt="">
+        <span id="jam-count">0</span>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <div class="capsule">
+        <span class="coin-emoji">&#x1FA99;</span>
+        <span id="coin-count">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <div class="title-area">
+    <div class="plank-wrap">
+      <img src="assets/hub/plank_title_trimmed.png" alt="">
+      <span>Jemchik</span>
+    </div>
+    <div class="hanging-wrap">
+      <img src="assets/hub/btn_wood_hanging_trimmed.png" alt="">
+      <span>Droplet</span>
+    </div>
+  </div>
+
+  <!-- JEMCHIK -->
+  <div class="jemchik-area">
+    <img src="assets/hub/jemchik_stage1_trimmed.png" id="jemchik" alt="Jemchik">
+  </div>
+
+  <!-- BARS -->
+  <div class="bars">
+    <div class="bar-row">
+      <span class="bar-label">Satiety</span>
+      <div class="bar-track">
+        <img class="bar-bg-img" src="assets/hub/bar_bg_trimmed.png" alt="">
+        <div class="bar-fill-wrap"><img id="fill-satiety" src="assets/hub/bar_fill_orange_trimmed.png" alt=""></div>
+      </div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">Joy</span>
+      <div class="bar-track">
+        <img class="bar-bg-img" src="assets/hub/bar_bg_trimmed.png" alt="">
+        <div class="bar-fill-wrap"><img id="fill-joy" src="assets/hub/bar_fill_yellow_trimmed.png" alt=""></div>
+      </div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">Energy</span>
+      <div class="bar-track">
+        <img class="bar-bg-img" src="assets/hub/bar_bg_trimmed.png" alt="">
+        <div class="bar-fill-wrap"><img id="fill-energy" src="assets/hub/bar_fill_green_trimmed.png" alt=""></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="buttons-row">
+    <button class="game-btn btn-feed" id="btn-feed">
+      <img src="assets/hub/btn_orange_trimmed.png" alt="">
+      <span>Feed &#x1FA99;5</span>
+    </button>
+    <button class="game-btn btn-play" id="btn-play-jem">
+      <img src="assets/hub/btn_green_trimmed.png" alt="">
+      <span>Play &#x1FA99;3</span>
+    </button>
+  </div>
+
+  <!-- WARDROBE -->
+  <div class="wardrobe-section">
+    <div class="wardrobe-title">Wardrobe</div>
+    <div class="wardrobe-scroll" id="wardrobe-scroll">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <img class="nav-icon" src="assets/hub/icon_hub_trimmed.png" alt="Hub" onclick="window.location.href='hub.html'">
+    <img class="nav-icon" src="assets/hub/icon_games_trimmed.png" alt="Games" onclick="window.location.href='games.html'">
+    <img class="nav-icon active" src="assets/hub/icon_jemchik_trimmed.png" alt="Jemchik">
+    <img class="nav-icon" src="assets/hub/icon_profile_trimmed.png" alt="Profile" onclick="window.location.href='profile.html'">
+  </nav>
+
+</div>
+
+<script src="src/managers/GameManager.js"></script>
+<script>
+// ── Init ──
+GameManager.load();
+GameManager.checkStreak();
+GameManager.updateBars();
+
+// ── Toast ──
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 1500);
+}
+
+// ── Refresh UI ──
+function refreshUI() {
+  document.getElementById('jam-count').textContent = GameManager.getJam().toLocaleString();
+  document.getElementById('coin-count').textContent = GameManager.getCoins().toLocaleString();
+
+  var sat = GameManager.getSatiety();
+  var joy = GameManager.getJoy();
+  var eng = GameManager.getEnergy();
+  document.getElementById('fill-satiety').style.clipPath = 'inset(0 ' + (100 - sat) + '% 0 0)';
+  document.getElementById('fill-joy').style.clipPath     = 'inset(0 ' + (100 - joy) + '% 0 0)';
+  document.getElementById('fill-energy').style.clipPath  = 'inset(0 ' + (100 - eng) + '% 0 0)';
+}
+refreshUI();
+
+// ── Jemchik bounce ──
+var jem = document.getElementById('jemchik');
+jem.addEventListener('click', function() {
+  jem.classList.remove('bouncing');
+  void jem.offsetWidth;
+  jem.classList.add('bouncing');
+});
+jem.addEventListener('animationend', function() { jem.classList.remove('bouncing'); });
+
+// ── Feed ──
+document.getElementById('btn-feed').addEventListener('click', function() {
+  if (GameManager.feedJemchik()) {
+    showToast('Yummy! Satiety +25');
+    refreshUI();
+  } else {
+    showToast('Not enough coins!');
+  }
+});
+
+// ── Play ──
+document.getElementById('btn-play-jem').addEventListener('click', function() {
+  if (GameManager.playWithJemchik()) {
+    showToast('Fun! Joy +20');
+    jem.classList.remove('bouncing');
+    void jem.offsetWidth;
+    jem.classList.add('bouncing');
+    refreshUI();
+  } else {
+    showToast('Not enough coins!');
+  }
+});
+
+// ── Wardrobe (placeholders for now) ──
+(function renderWardrobe() {
+  var hats = [
+    { id:'hat_none', emoji:'\u274C', label:'None' },
+    { id:'hat_crown', emoji:'\uD83D\uDC51', label:'Crown', price:50 },
+    { id:'hat_tophat', emoji:'\uD83C\uDFA9', label:'Top Hat', price:100 },
+    { id:'hat_cap', emoji:'\uD83E\uDDE2', label:'Cap', price:30 },
+    { id:'hat_party', emoji:'\uD83E\uDD73', label:'Party', price:80 },
+  ];
+
+  var scroll = document.getElementById('wardrobe-scroll');
+  var unlockedHats = GameManager.getUnlockedHats();
+  var selectedHat = GameManager.getSelectedHat();
+
+  hats.forEach(function(hat) {
+    var card = document.createElement('div');
+    card.className = 'hat-card';
+    var isNone = hat.id === 'hat_none';
+    var unlocked = isNone || unlockedHats.includes(hat.id);
+    if (!unlocked) card.classList.add('locked');
+    if (selectedHat === hat.id || (isNone && !selectedHat)) {
+      card.style.borderColor = '#FFD700';
+      card.style.background = 'rgba(255,215,0,0.2)';
+    }
+    card.textContent = hat.emoji;
+
+    card.addEventListener('click', function() {
+      if (isNone) {
+        GameManager.selectHat(null);
+        // Deselect hat — set to null manually
+        GameManager._data.selectedHat = null;
+        GameManager.save();
+        renderWardrobe();
+        return;
+      }
+      if (unlocked) {
+        GameManager.selectHat(hat.id);
+        renderWardrobe();
+      } else {
+        if (GameManager.buyHat(hat.id, hat.price)) {
+          showToast('Unlocked ' + hat.label + '!');
+          refreshUI();
+          renderWardrobe();
+        } else {
+          showToast('Not enough coins!');
+        }
+      }
+    });
+
+    scroll.appendChild(card);
+  });
+})();
+</script>
+</body>
+</html>

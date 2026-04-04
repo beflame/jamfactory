@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cp:*)",
+      "Bash(sips:*)",
+      "Bash(npm install:*)",
+      "Bash(node:*)",
+      "Bash(convert:*)",
+      "Bash(brew list:*)",
+      "Bash(python3:*)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(gh api:*)",
+      "WebFetch(domain:github.com)",
+      "Bash(lsof:*)",
+      "WebSearch",
+      "WebFetch(domain:writerparty.com)",
+      "WebFetch(domain:www.gorillasun.de)",
+      "WebFetch(domain:lisyarus.github.io)",
+      "WebFetch(domain:appsmenow.com)",
+      "WebFetch(domain:charlottedann.com)",
+      "WebFetch(domain:www.nathanielbrookes.com)",
+      "WebFetch(domain:hayatpur.dev)",
+      "WebFetch(domain:p5js.org)",
+      "WebFetch(domain:codepen.io)",
+      "WebFetch(domain:cdpn.io)",
+      "WebFetch(domain:api.github.com)",
+      "Bash(ls:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git:*)"
+    ]
+  }
+}

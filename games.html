@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jam Factory – Mini Games</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { margin:0; overflow:hidden; background:#000; }
+img { image-rendering:auto; }
+
+#app {
+  max-width:390px; height:100dvh; margin:0 auto;
+  display:flex; flex-direction:column;
+  position:relative; overflow:hidden;
+  background: url(assets/hub/bg_factory_lv01.png) center/cover no-repeat;
+}
+
+/* ── TOP BAR ── */
+.top-bar {
+  position:absolute; top:10px; left:12px; right:12px;
+  display:flex; justify-content:flex-end; gap:6px;
+  z-index:10;
+}
+.capsule {
+  display:flex; align-items:center; gap:5px;
+  background:rgba(40,20,10,0.7);
+  border-radius:20px; padding:5px 12px 5px 8px;
+}
+.capsule img { width:22px; height:22px; }
+.capsule .coin-emoji { font-size:18px; line-height:22px; }
+.capsule span {
+  font:700 17px sans-serif; color:#fff;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.5);
+  letter-spacing:0.5px;
+}
+
+/* ── TITLE AREA ── */
+.title-area {
+  margin-top:46px;
+  display:flex; flex-direction:column; align-items:center;
+}
+.plank-wrap { position:relative; width:90%; text-align:center; }
+.plank-wrap img { width:100%; height:auto; display:block; }
+.plank-wrap span {
+  position:absolute; top:45%; left:50%;
+  transform:translate(-50%,-50%); z-index:2;
+  color:#fff; font:italic 700 18px sans-serif;
+  text-shadow:0 0 8px rgba(0,0,0,0.9), 2px 2px 4px rgba(0,0,0,0.8);
+  letter-spacing:0.5px; white-space:nowrap;
+}
+
+/* ── GAME LIST ── */
+.game-list {
+  flex:1; overflow-y:auto; padding:16px 20px;
+  -webkit-overflow-scrolling:touch;
+}
+.game-card {
+  display:flex; align-items:center; gap:14px;
+  background:rgba(255,255,255,0.85);
+  border-radius:16px; padding:12px;
+  margin-bottom:12px; cursor:pointer;
+  box-shadow:0 3px 8px rgba(0,0,0,0.15);
+  transition:transform 0.1s;
+}
+.game-card:active { transform:scale(0.98); }
+.game-card.locked { opacity:0.6; cursor:default; }
+.game-card.locked:active { transform:none; }
+.game-card img {
+  width:80px; height:80px; border-radius:12px; object-fit:cover;
+  flex-shrink:0; image-rendering:-webkit-optimize-contrast;
+}
+.game-info { flex:1; min-width:0; }
+.game-title { font:bold 18px sans-serif; color:#3a1e08; }
+.game-desc { font:13px sans-serif; color:#8B6340; margin-top:4px; }
+.game-best { font:bold 12px sans-serif; color:#e67e22; margin-top:4px; }
+
+/* ── NAVBAR ── */
+.navbar {
+  height:72px; flex-shrink:0; margin-top:8px;
+  background:url(assets/hub/navbar_bg_trimmed.png) center/100% 100% no-repeat;
+  display:flex; justify-content:space-around; align-items:center; padding:0 16px;
+}
+.nav-icon { width:50px; height:50px; object-fit:contain; cursor:pointer; opacity:0.45; transition:opacity 0.15s; }
+.nav-icon.active { opacity:1; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="capsule">
+      <img src="assets/hub/icon_jam_trimmed.png" alt="">
+      <span id="jam-count">0</span>
+    </div>
+    <div class="capsule">
+      <span class="coin-emoji">&#x1FA99;</span>
+      <span id="coin-count">0</span>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <div class="title-area">
+    <div class="plank-wrap">
+      <img src="assets/hub/plank_title_trimmed.png" alt="">
+      <span>Mini Games</span>
+    </div>
+  </div>
+
+  <!-- GAME LIST -->
+  <div class="game-list">
+
+    <div class="game-card" id="card-zigzag">
+      <img src="assets/games/icon_minigame_zigzag.png" alt="">
+      <div class="game-info">
+        <div class="game-title">ZigZag Factory</div>
+        <div class="game-desc">Катись по конвейерам!</div>
+        <div class="game-best" id="best-zigzag"></div>
+      </div>
+    </div>
+
+    <div class="game-card" id="card-jellyjump">
+      <img src="assets/games/icon_minigame_jellyjump.png" alt="">
+      <div class="game-info">
+        <div class="game-title">Jelly Jump</div>
+        <div class="game-desc">Прыгай выше!</div>
+        <div class="game-best" id="best-jellyjump"></div>
+      </div>
+    </div>
+
+    <div class="game-card" id="card-match3">
+      <img src="assets/games/icon_minigame_match3.png" alt="">
+      <div class="game-info">
+        <div class="game-title">Jam Match</div>
+        <div class="game-desc">Собирай банки!</div>
+        <div class="game-best" id="best-match3"></div>
+      </div>
+    </div>
+
+    <div class="game-card" id="card-beesfly">
+      <img src="assets/games/icon_minigame_beesfly.png" alt="">
+      <div class="game-info">
+        <div class="game-title">Bees Fly</div>
+        <div class="game-desc">Лети и уворачивайся!</div>
+        <div class="game-best" id="best-beesfly"></div>
+      </div>
+    </div>
+
+    <div class="game-card locked">
+      <img src="assets/games/icon_minigame_locked.png" alt="">
+      <div class="game-info">
+        <div class="game-title">???</div>
+        <div class="game-desc">Скоро...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <img class="nav-icon" src="assets/hub/icon_hub_trimmed.png" alt="Hub" onclick="window.location.href='hub.html'">
+    <img class="nav-icon active" src="assets/hub/icon_games_trimmed.png" alt="Games">
+    <img class="nav-icon" src="assets/hub/icon_jemchik_trimmed.png" alt="Jemchik" onclick="window.location.href='jemchik.html'">
+    <img class="nav-icon" src="assets/hub/icon_profile_trimmed.png" alt="Profile" onclick="window.location.href='profile.html'">
+  </nav>
+
+</div>
+
+<!-- GAME CONTAINER (Canvas) -->
+<div id="game-container" style="display:none; width:100%; max-width:390px; height:100dvh; margin:0 auto"></div>
+
+<script src="src/managers/GameManager.js"></script>
+<script src="zigzag.js"></script>
+<script src="jellyjump.js"></script>
+<script src="match3.js"></script>
+<script src="beesfly.js"></script>
+<script>
+// ── Init ──
+GameManager.load();
+GameManager.checkStreak();
+GameManager.updateBars();
+
+function refreshGames() {
+  document.getElementById('jam-count').textContent = GameManager.getJam().toLocaleString();
+  document.getElementById('coin-count').textContent = GameManager.getCoins().toLocaleString();
+  document.getElementById('best-zigzag').textContent    = '\uD83C\uDFC6 Best: ' + GameManager.getBestScore('zigzag');
+  document.getElementById('best-jellyjump').textContent = '\uD83C\uDFC6 Best: ' + GameManager.getBestScore('jellyjump');
+  document.getElementById('best-match3').textContent    = '\uD83C\uDFC6 Best: ' + GameManager.getBestScore('jammatch');
+  document.getElementById('best-beesfly').textContent   = '\uD83C\uDFC6 Best: ' + GameManager.getBestScore('beesfly');
+}
+refreshGames();
+
+// ── Game lifecycle ──
+var gameCleanup = null;
+
+function startGame(gameType) {
+  document.getElementById('app').style.display = 'none';
+  var gc = document.getElementById('game-container');
+  gc.innerHTML = '';
+  gc.style.display = 'block';
+
+  var canvas = document.createElement('canvas');
+  canvas.width = 390;
+  canvas.height = 844;
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.display = 'block';
+  gc.appendChild(canvas);
+
+  var scoreKeys = { zigzag:'zigzag', jellyjump:'jellyjump', match3:'jammatch', beesfly:'beesfly' };
+  var scoreKey = scoreKeys[gameType] || 'zigzag';
+
+  var startFn = gameType === 'jellyjump' ? startJellyJump
+               : gameType === 'match3'    ? startMatch3
+               : gameType === 'beesfly'   ? startBeesFly
+               : startZigZag;
+
+  gameCleanup = startFn(canvas, function(score) {
+    GameManager.updateBestScore(scoreKey, score);
+    GameManager.addJam(score);
+    GameManager.incrementGamesPlayed();
+
+    gc.innerHTML = '';
+    gc.style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    refreshGames();
+  });
+}
+
+document.getElementById('card-zigzag').addEventListener('click', function() { startGame('zigzag'); });
+document.getElementById('card-jellyjump').addEventListener('click', function() { startGame('jellyjump'); });
+document.getElementById('card-match3').addEventListener('click', function() { startGame('match3'); });
+document.getElementById('card-beesfly').addEventListener('click', function() { startGame('beesfly'); });
+
+// ── Auto-start from URL param ──
+var _autoGame = new URLSearchParams(window.location.search).get('startGame');
+if (_autoGame) {
+  history.replaceState(null, '', 'games.html');
+  startGame(_autoGame);
+}
+</script>
+</body>
+</html>

@@ -75,6 +75,10 @@ function startMatch3(canvas, onGameOver) {
 
   // Game over UI state
   let goPhase = 0, goAlpha = 0, goTimer = 0;
+  let rewardClaimed = false;
+  let _jamEarned = 0;
+  var _adMgr = null;
+  try { _adMgr = window.parent && window.parent.AdManager; } catch(e) {}
 
   // ── Helper functions ──
   function randType() {
@@ -272,6 +276,12 @@ function startMatch3(canvas, onGameOver) {
     if (gamestate !== STATES.ready) return;
 
     const pos = getPos(e);
+    // Exit button hit check
+    if (pos.x >= 0 && pos.x <= 56 && pos.y >= 0 && pos.y <= 56) {
+      cleanup();
+      onGameOver(score);
+      return;
+    }
     const mt = getTileAt(pos.x, pos.y);
 
     if (mt.valid) {
@@ -339,10 +349,13 @@ function startMatch3(canvas, onGameOver) {
 
   // ── Game Over UI ──
   function goL() {
-    const pw = W * 0.82, ph = pw * 0.78;
+    const pw = W * 0.82, hasAd = _adMgr && _adMgr.isAvailable() && !rewardClaimed;
+    const ph = pw * (hasAd ? 0.95 : 0.78);
     const px = (W - pw) / 2, py = H / 2 - ph / 2 - 10;
     const bw = (pw - 56) / 2, bh = 50, g = 8;
-    return { pw, ph, px, py, bw, bh, g, by: py + ph - bh - 24 };
+    const by = py + ph - bh - (hasAd ? 80 : 24);
+    const x2W = pw - 48, x2H = 46, x2X = px + 24, x2Y = by + bh + 12;
+    return { pw, ph, px, py, bw, bh, g, by, x2W, x2H, x2X, x2Y, hasAd };
   }
 
   function rr(x, y, w, h, r) {
@@ -373,6 +386,10 @@ function startMatch3(canvas, onGameOver) {
     if (pos.x >= hx && pos.x <= hx + L.bw && pos.y >= L.by && pos.y <= L.by + L.bh) {
       cleanup();
       onGameOver(score);
+      return;
+    }
+    if (L.hasAd && pos.x >= L.x2X && pos.x <= L.x2X + L.x2W && pos.y >= L.x2Y && pos.y <= L.x2Y + L.x2H) {
+      if (!rewardClaimed && _adMgr) { _adMgr.showRewarded(function() { GameManager.addJam(_jamEarned); rewardClaimed = true; }); }
     }
   }
 
@@ -407,7 +424,7 @@ function startMatch3(canvas, onGameOver) {
     ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
 
     ctx.save();
-    ctx.font = '700 32px Fredoka One';
+    ctx.font = '700 32px Fredoka';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
     ctx.strokeStyle = '#8B6340'; ctx.lineWidth = 5;
@@ -423,7 +440,7 @@ function startMatch3(canvas, onGameOver) {
     const scoreY = L.py + L.ph * 0.42;
     if (imgJam.complete) ctx.drawImage(imgJam, cx - 38, scoreY - 18, 36, 36);
     ctx.save();
-    ctx.font = '800 42px Fredoka One';
+    ctx.font = '800 42px Fredoka';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,0.2)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
     ctx.strokeStyle = '#A07D10'; ctx.lineWidth = 3;
@@ -451,6 +468,16 @@ function startMatch3(canvas, onGameOver) {
     ctx.fillStyle = '#fff'; ctx.font = '800 19px Nunito'; ctx.textAlign = 'center';
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
     ctx.fillText('\u0412 \u0445\u0430\u0431', hx + L.bw / 2, L.by + (L.bh - 4) / 2 + 1); ctx.restore();
+
+    if (L.hasAd) {
+      rr(L.x2X, L.x2Y, L.x2W, L.x2H, 12); ctx.fillStyle = 'rgba(255,179,71,0.15)'; ctx.fill();
+      ctx.strokeStyle = '#FFB347'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#FF9800'; ctx.font = '700 17px Fredoka'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('\uD83C\uDFAC x2 Jam! (+' + _jamEarned + ')', L.x2X + L.x2W / 2, L.x2Y + L.x2H / 2);
+    } else if (rewardClaimed) {
+      ctx.fillStyle = '#4CAF50'; ctx.font = '700 15px Nunito'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('\u2705 +' + _jamEarned + ' Jam!', cx, L.by + L.bh + 28);
+    }
   }
 
   // ── Update ──
@@ -461,6 +488,10 @@ function startMatch3(canvas, onGameOver) {
       if (timeLeft <= 0) {
         timeLeft = 0;
         gameOver = true;
+        rewardClaimed = false;
+        _jamEarned = Math.max(1, Math.floor(score * 0.5 * (GameManager ? GameManager.getStageMultiplier() : 1)));
+        if (_adMgr) _adMgr.onGameFinished();
+        if (typeof AudioManager !== 'undefined') AudioManager.playSFX('game_over');
         goPhase = 0; goTimer = 0; goAlpha = 0;
       }
     }
@@ -495,6 +526,10 @@ function startMatch3(canvas, onGameOver) {
           findClusters();
           if (clusters.length > 0) {
             combo++;
+            if (typeof AudioManager !== 'undefined') {
+              if (combo > 1) AudioManager.playSFX('combo');
+              else AudioManager.playSFX('match');
+            }
             for (let i = 0; i < clusters.length; i++) {
               score += POINTS_PER_JAR * clusters[i].length * combo;
             }
@@ -692,10 +727,25 @@ function startMatch3(canvas, onGameOver) {
     if (combo > 1) {
       ctx.save();
       ctx.fillStyle = '#FFD700';
-      ctx.font = 'bold 28px Fredoka One';
+      ctx.font = 'bold 28px Fredoka';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
       ctx.fillText('x' + combo + ' COMBO!', W / 2, 140);
+      ctx.restore();
+    }
+
+    // Exit button
+    if (!gameOver) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(16, 16, 36, 36, 12);
+      ctx.fillStyle = 'rgba(139,99,64,0.2)';
+      ctx.fill();
+      ctx.font = 'bold 20px Nunito';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#8B6340';
+      ctx.fillText('\u2190', 34, 34);
       ctx.restore();
     }
 

@@ -1,0 +1,113 @@
+{
+  "app":{"name":"Jam Factory"},
+  "currencies":{"jam":"Jam","coins":"Coins"},
+  "hub":{
+    "title":"Factory","level":"Level {level}","upgrade":"Upgrade",
+    "upgradeCost":"Upgrade: {cost}","invest":"Invest","investJam":"Invest Jam",
+    "collect":"Collect","collectCount":"Collect {count}",
+    "coinsReady":"{count} coins ready","producing":"Producing...",
+    "invested":"Invested: {amount} jam","maxLevel":"Max Level!",
+    "epoch1":"Grandma's Kitchen","epoch2":"Workshop","epoch3":"Factory","epoch4":"Mega Plant"
+  },
+  "games":{
+    "title":"Games","play":"Play","bestScore":"Best: {score}",
+    "zigzag":"ZigZag","jellyjump":"Jelly Jump","jammatch":"Jam Match",
+    "beesfly":"Bees Fly","stacktower":"Stack Tower","snake":"Snake",
+    "zigzagDesc":"Roll on the conveyors!","jellyjumpDesc":"Jump higher!",
+    "jammatchDesc":"Match the jars!","beesflyDesc":"Fly and dodge!",
+    "stacktowerDesc":"Stack them up!","snakeDesc":"Eat and grow!",
+    "comingSoon":"Coming soon..."
+  },
+  "jemchik":{
+    "title":"Jemchik","feed":"Feed","play":"Play","sleep":"Sleep","bath":"Bath",
+    "wardrobe":"Wardrobe",
+    "states":{"happy":"Happy!","content":"Content","hungry":"Hungry...","sad":"Sad...","sleepy":"Sleepy...","angry":"Angry!","love":"In Love!"},
+    "stage1":"Jelly Drop","stage2":"Jemchik","stage3":"Jam Jar",
+    "evolved":"Evolution!","multiplier":"x{mult} bonus",
+    "hatsTitle":"Wardrobe","noHat":"None","days":"days"
+  },
+  "profile":{
+    "title":"Profile","avatars":"Avatars","backgrounds":"Backgrounds","hats":"Hats",
+    "buy":"Buy {price}","owned":"Owned","equipped":"Equipped","equip":"Equip","free":"Free",
+    "unlock":"Unlock?","totalJam":"Total Jam","bestZigzag":"Best ZigZag",
+    "gamesPlayed":"Games Played","dayStreak":"Day Streak",
+    "bestScore":"Best Score","totalCoins":"Total Coins"
+  },
+  "actions":{
+    "feedHint":"Tap the fruits!","playHint":"Pop the bubbles!",
+    "sleepHint":"Tap candles to blow out!","bathHint":"Swipe to scrub clean!",
+    "feedDone":"Yummy!","playDone":"So fun!","sleepDone":"Sweet dreams...","bathDone":"Sparkling!",
+    "feedStat":"Satiety +25","playStat":"Joy +20","sleepStat":"Energy +30","bathStat":"Hygiene +30"
+  },
+  "toast":{
+    "notEnoughCoins":"Not enough coins!","notEnoughJam":"Not enough jam!",
+    "hungry":"Jemchik is hungry!","sad":"Jemchik is sad!",
+    "sleepy":"Jemchik is tired!","dirty":"Jemchik needs a bath!",
+    "nothingToCollect":"Nothing to collect yet","noJamToInvest":"No jam to invest!",
+    "invested":"Invested {amount} jam!","collected":"+{amount} coins collected!",
+    "upgraded":"Factory upgraded to Level {level}!","purchased":"Purchased!","equipped":"Equipped!"
+  },
+  "gameOver":{
+    "title":"Game Over","score":"Score: {score}","best":"Best: {best}",
+    "newRecord":"New Record!","earned":"+{jam} Jam","backToHub":"Back","playAgain":"Play Again"
+  },
+  "streak":{"title":"Daily Bonus","day":"Day {day}","reward":"+{jam} Jam","coinReward":"+{coins} Coins"},
+  "settings":{
+    "title":"Settings","language":"Language","sound":"Sound","music":"Music",
+    "notifications":"Notifications","resetProgress":"Reset Progress",
+    "resetTitle":"Reset Progress?",
+    "resetWarning":"This will delete ALL your progress. This cannot be undone!",
+    "resetConfirm":"Reset"
+  },
+  "navbar":{"hub":"Factory","games":"Games","jemchik":"Jemchik","profile":"Profile"},
+  "challenges":{
+    "title":"Daily Challenges",
+    "playGames":"Play {count} mini-games",
+    "playSpecific":"Play {game}",
+    "scoreAny":"Score {score}+ in any game",
+    "feedJemchik":"Feed Jemchik {count} times",
+    "playJemchik":"Play with Jemchik {count} times",
+    "sleepJemchik":"Put Jemchik to sleep",
+    "bathJemchik":"Give Jemchik a bath",
+    "allActions":"Do all 4 actions with Jemchik",
+    "makeHappy":"Make Jemchik happy",
+    "investJam":"Invest {amount} Jam in factory",
+    "collectCoins":"Collect coins from factory",
+    "upgradeFactory":"Upgrade factory",
+    "earnJam":"Earn {amount} Jam",
+    "claimBonus":"Claim Bonus!",
+    "bonusClaimed":"Bonus Claimed!",
+    "bonusReceived":"+{coins} Coins bonus!",
+    "completed":"Completed!"
+  },
+  "notifications":{
+    "hungryTitle":"Jemchik is hungry!",
+    "hungryBody":"Your jelly pet needs you! Come feed Jemchik \uD83C\uDF53",
+    "coinsTitle":"Coins ready!",
+    "coinsBody":"Your factory produced coins! Collect them now \uD83E\uDE99",
+    "streakTitle":"Don't lose your streak!",
+    "streakBody":"Day {streak} streak! Open Jam Factory to keep it \uD83D\uDD25",
+    "challengesTitle":"New daily challenges!",
+    "challengesBody":"3 fresh challenges are waiting for you! \uD83C\uDFAF"
+  },
+  "onboarding":{
+    "slide1Title":"Meet Jemchik!",
+    "slide1Desc":"Your adorable jelly pet needs love! Feed, play, bathe & put to sleep.",
+    "slide2Title":"Play & Earn!",
+    "slide2Desc":"6 exciting mini-games to earn Jam. Complete daily challenges for bonus rewards!",
+    "slide3Title":"Build & Evolve!",
+    "slide3Desc":"Upgrade your factory, earn coins & watch Jemchik evolve into a Jam Jar!",
+    "skip":"Skip","next":"Next","start":"Let's Go!"
+  },
+  "common":{"ok":"OK","cancel":"Cancel","close":"Close","back":"Back","all":"All"},
+  "quotes":{
+    "happy":["Life is sweet! Literally!","I feel like a million jars!","Best. Day. Ever!","I could jam all day long!","Feeling berry good today!","Is this what happiness tastes like?","I'm on a roll! A jam roll!","Everything's coming up strawberries!"],
+    "content":["Just vibing over here...","Another peaceful day in the factory.","Did you know jam takes 3 days to set?","I wonder what flavor I am...","The conveyor belt sounds so relaxing.","Hmm, I think I'm strawberry flavored.","Life is good. Sticky, but good.","Just enjoying the warm kitchen air."],
+    "hungry":["My tummy is rumbling...","Is that a strawberry I smell?!","Feed me! I'm literally made of jam!","I could eat a whole fruit basket!","The irony of being jam and being hungry...","Even jam jars need to eat!","I'm so hungry I could eat myself...","Please... just one berry..."],
+    "sad":["Nobody wants expired jam...","I feel like I'm losing my flavor...","Even the conveyor belt left me behind...","Is anybody there...?","I just want someone to spread me on toast...","Feeling a bit... preserved today.","The kitchen feels so empty...","Maybe I need a hug... a sticky one."],
+    "sleepy":["Zzz... five more minutes...","Is it bedtime yet?","I'm so tired I can barely wobble...","The warm kitchen makes me so sleepy...","Can someone turn off the lights...?","Dreaming of fluffy toast pillows...","I need my beauty sleep...","Even jam needs rest, you know..."],
+    "angry":["DON'T SHAKE THE JAR!","I swear if one more lid doesn't fit...","Who left the fridge open?!","I'm about to BOIL OVER!","That's it. I'm going sour.","Don't test me. I'll ferment!","Grr! Everything sticks to me!","I need some SPACE in this jar!"],
+    "love":["You're the peanut butter to my jelly!","I love you more than toast loves jam!","My heart is melting... like warm jam!","You make me feel all gooey inside!","Is this love or am I just caramelizing?","You're sweeter than marmalade!","I'd share my last berry with you!","Together we make the perfect spread!"],
+    "random":["Did you know? The oldest jam is 5000 years old!","Fun fact: 2 lbs of fruit makes 1 jar of jam!","I wonder if robots dream of electric jam...","Bloop bloop bloop!","Wiggle wiggle wiggle!","Hey! Watch where you're tapping!","I'm technically a colloid. Cool, right?","Plot twist: I'm actually marmalade.","The factory is running smoothly today!","I heard there's a new flavor coming soon...","Tap tap tap... is this thing on?","Sugar, pectin, fruit, and love! That's me!","What's YOUR favorite jam flavor?","I bet you can't tap me 100 times!","They see me rollin', they see me jigglin'..."]
+  }
+}

@@ -1,19 +1,76 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Jam Factory</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body { width: 100%; height: 100%; overflow: hidden; background: #1a0a2e; }
-        #game-container { width: 100%; height: 100%; }
-        canvas { display: block; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Jam Factory</title>
+  <style>
+    * { margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1a0a2e; }
+    #app-frame { width: 100%; height: 100%; border: none; }
+    #tap-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 9999; background: rgba(26, 10, 46, 0.98);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    #tap-overlay span {
+      color: rgba(255,255,255,0.6); font-family: 'Nunito', sans-serif;
+      font-size: 18px; animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div id="game-container"></div>
-    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-    <script type="module" src="src/main.js"></script>
+  <div id="tap-overlay"><span>Tap to Start</span></div>
+  <iframe id="app-frame"></iframe>
+  <script src="src/managers/GameManager.js"></script>
+  <script src="src/utils/AudioManager.js"></script>
+  <script src="src/utils/NotificationManager.js"></script>
+  <script src="src/utils/AdManager.js"></script>
+  <script>
+    GameManager.load();
+    AudioManager.init();
+    NotificationManager.init();
+    AdManager.init();
+
+    // Route: onboarding or hub
+    var frame = document.getElementById('app-frame');
+    if (GameManager._data.onboardingCompleted) {
+      frame.src = 'hub.html';
+    } else {
+      frame.src = 'onboarding.html';
+    }
+
+    var overlay = document.getElementById('tap-overlay');
+    var started = false;
+
+    function startApp() {
+      if (started) return;
+      started = true;
+      AudioManager.unlocked = true;
+      var track = AudioManager._pendingTrack || 'music_main';
+      if (GameManager._data.musicEnabled) {
+        AudioManager._doPlay(track);
+        AudioManager._pendingTrack = null;
+        AudioManager.currentTrack = track;
+      }
+      overlay.style.transition = 'opacity 0.3s';
+      overlay.style.opacity = '0';
+      setTimeout(function() { overlay.remove(); }, 300);
+    }
+
+    overlay.addEventListener('pointerdown', startApp, { once: true });
+    overlay.addEventListener('touchstart', startApp, { once: true });
+    overlay.addEventListener('click', startApp, { once: true });
+
+    // Refresh notifications when app resumes from background
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden) {
+        NotificationManager.refresh();
+      }
+    });
+  </script>
 </body>
 </html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jam Factory – Settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles/ui.css">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { margin:0; overflow:hidden; background:#000; }
+
+#app {
+  max-width:390px; height:100dvh; margin:0 auto;
+  display:flex; flex-direction:column;
+  position:relative; overflow:hidden;
+  background:linear-gradient(180deg, #FFF8E1 0%, #FFE0B2 100%);
+}
+
+.top-bar {
+  display:flex; justify-content:space-between;
+  padding:12px 12px 0;
+  position:relative; z-index:10;
+}
+.top-bar-left { display:flex; gap:6px; }
+.back-btn {
+  width:40px; height:40px; border-radius:12px;
+  background:rgba(255,255,255,0.8); border:2px solid #D4A06A;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; cursor:pointer; color:#5C3A1E;
+}
+
+.title-area {
+  margin-top:6px;
+  display:flex; flex-direction:column; align-items:center;
+  position:relative; z-index:1;
+}
+
+.scroll-content {
+  flex:1; overflow-y:auto; position:relative; z-index:1;
+  padding:16px 20px 20px;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* -- SETTING ROWS -- */
+.setting-section {
+  margin-bottom:20px;
+}
+.setting-section-title {
+  font:600 13px var(--font-title); color:#A08060;
+  text-transform:uppercase; letter-spacing:0.5px;
+  margin-bottom:8px;
+}
+.setting-row {
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(255,255,255,0.8);
+  border:1.5px solid rgba(180,140,90,0.2);
+  border-radius:14px; padding:12px 16px;
+  margin-bottom:8px;
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+}
+.setting-label {
+  font:600 15px var(--font-body); color:#5C3A1E;
+}
+
+/* Toggle switch */
+.toggle {
+  position:relative; width:48px; height:28px; cursor:pointer;
+}
+.toggle input { opacity:0; width:0; height:0; }
+.toggle-slider {
+  position:absolute; inset:0;
+  background:#ccc; border-radius:14px;
+  transition:background 0.3s;
+}
+.toggle-slider::after {
+  content:''; position:absolute;
+  width:22px; height:22px; border-radius:50%;
+  background:#fff; top:3px; left:3px;
+  transition:transform 0.3s;
+  box-shadow:0 1px 3px rgba(0,0,0,0.2);
+}
+.toggle input:checked + .toggle-slider {
+  background:#4CAF50;
+}
+.toggle input:checked + .toggle-slider::after {
+  transform:translateX(20px);
+}
+
+/* Language selector */
+.lang-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+.lang-btn {
+  background:rgba(255,255,255,0.8);
+  border:2px solid rgba(180,140,90,0.2);
+  border-radius:12px; padding:10px 8px;
+  font:600 14px var(--font-body); color:#5C3A1E;
+  cursor:pointer; text-align:center;
+  transition:border-color 0.2s, background 0.2s;
+}
+.lang-btn:active { transform:scale(0.97); }
+.lang-btn.active {
+  border-color:#FFD700;
+  background:rgba(255,215,0,0.15);
+}
+
+/* Reset button */
+.reset-btn {
+  width:100%; padding:14px;
+  background:rgba(231,76,60,0.1);
+  border:2px solid #E74C3C;
+  border-radius:14px;
+  font:700 15px var(--font-body); color:#E74C3C;
+  cursor:pointer; text-align:center;
+  transition:background 0.2s;
+}
+.reset-btn:active { background:rgba(231,76,60,0.2); }
+
+/* Reset confirm popup */
+.popup-overlay .popup-box { width:300px; padding:24px; }
+.popup-btns {
+  display:flex; gap:10px; justify-content:center; margin-top:16px;
+}
+.popup-btns .btn-game,
+.popup-btns .btn-game-green {
+  min-width:100px; font-size:15px; padding:10px 20px;
+}
+.btn-danger {
+  background:linear-gradient(180deg, #E74C3C, #C0392B);
+  color:#fff; border:none; border-radius:12px;
+  font:700 15px var(--font-body);
+  padding:10px 20px; min-width:100px;
+  cursor:pointer; box-shadow:0 3px 0 #962D22;
+}
+.btn-danger:active { transform:translateY(2px); box-shadow:0 1px 0 #962D22; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="back-btn" onclick="history.back()">&#x2190;</div>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <div class="title-area">
+    <div class="title-plank" data-i18n="settings.title">Settings</div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="scroll-content">
+
+    <!-- LANGUAGE -->
+    <div class="setting-section">
+      <div class="setting-section-title" data-i18n="settings.language">Language</div>
+      <div class="lang-grid" id="lang-grid"></div>
+    </div>
+
+    <!-- TOGGLES -->
+    <div class="setting-section">
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="settings.sound">Sound</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-sound" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="settings.music">Music</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-music" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="settings.notifications">Notifications</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-notif" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- RESET -->
+    <div class="setting-section">
+      <button class="reset-btn" id="btn-reset" data-i18n="settings.resetProgress">Reset Progress</button>
+    </div>
+
+    <div style="text-align:center;padding:16px 0 8px;">
+      <div style="font:500 12px var(--font-body);color:#A08060;">Jam Factory v1.0.0</div>
+    </div>
+
+  </div>
+
+  <!-- RESET POPUP -->
+  <div class="popup-overlay" id="reset-popup">
+    <div class="popup-box">
+      <div class="popup-title" data-i18n="settings.resetTitle">Reset Progress?</div>
+      <p style="font:500 14px var(--font-body);color:#5C3A1E;margin-top:10px;text-align:center;" data-i18n="settings.resetWarning">This will delete ALL your progress. This cannot be undone!</p>
+      <div class="popup-btns">
+        <button class="btn-game" id="reset-cancel" data-i18n="common.cancel">Cancel</button>
+        <button class="btn-danger" id="reset-confirm" data-i18n="settings.resetConfirm">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script src="src/managers/GameManager.js"></script>
+<script src="src/utils/AudioManager.js"></script>
+<script src="src/utils/i18n.js"></script>
+<script>
+GameManager.load();
+AudioManager.init();
+AudioManager.playMusic('music_main');
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 1500);
+}
+
+// Init i18n then render
+var savedLang = GameManager.getLanguage();
+I18n.load(savedLang || undefined).then(function() {
+  I18n.applyToDOM();
+  renderLanguages();
+  loadToggles();
+});
+
+function renderLanguages() {
+  var grid = document.getElementById('lang-grid');
+  grid.innerHTML = '';
+  var langs = I18n.getSupportedLanguages();
+  var current = I18n.getLocale();
+  langs.forEach(function(lang) {
+    var btn = document.createElement('button');
+    btn.className = 'lang-btn' + (lang.code === current ? ' active' : '');
+    btn.textContent = lang.native;
+    btn.addEventListener('click', function() {
+      if (lang.code === current) return;
+      GameManager.setLanguage(lang.code);
+      GameManager.saveNow();
+      // Clear i18n cache so fresh strings load after reload
+      try {
+        var keys = Object.keys(sessionStorage);
+        for (var i = 0; i < keys.length; i++) {
+          if (keys[i].indexOf('i18n_') === 0) sessionStorage.removeItem(keys[i]);
+        }
+      } catch(e) {}
+      // Reload parent frame so all pages pick up new language
+      if (window.parent && window.parent !== window) {
+        window.parent.location.reload();
+      } else {
+        window.location.reload();
+      }
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function loadToggles() {
+  document.getElementById('toggle-sound').checked = GameManager.getSoundEnabled();
+  document.getElementById('toggle-music').checked = GameManager.getMusicEnabled();
+  document.getElementById('toggle-notif').checked = GameManager.getNotificationsEnabled();
+}
+
+document.getElementById('toggle-sound').addEventListener('change', function() {
+  AudioManager.toggleSound(this.checked);
+  AudioManager.playSFX('toggle');
+});
+document.getElementById('toggle-music').addEventListener('change', function() {
+  AudioManager.toggleMusic(this.checked);
+  AudioManager.playSFX('toggle');
+});
+document.getElementById('toggle-notif').addEventListener('change', function() {
+  var enabled = this.checked;
+  // Use parent's NotificationManager (Capacitor bridge lives there)
+  try {
+    if (window.parent && window.parent.NotificationManager) {
+      window.parent.NotificationManager.toggle(enabled);
+    } else {
+      GameManager.setNotificationsEnabled(enabled);
+    }
+  } catch(e) {
+    GameManager.setNotificationsEnabled(enabled);
+  }
+  AudioManager.playSFX('toggle');
+});
+
+// Reset
+document.getElementById('btn-reset').addEventListener('click', function() {
+  document.getElementById('reset-popup').classList.add('show');
+});
+document.getElementById('reset-cancel').addEventListener('click', function() {
+  document.getElementById('reset-popup').classList.remove('show');
+});
+document.getElementById('reset-confirm').addEventListener('click', function() {
+  GameManager.resetProgress();
+  document.getElementById('reset-popup').classList.remove('show');
+  window.location.href = 'hub.html';
+});
+document.getElementById('reset-popup').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('reset-popup')) {
+    document.getElementById('reset-popup').classList.remove('show');
+  }
+});
+</script>
+</body>
+</html>

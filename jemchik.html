@@ -6,7 +6,7 @@
 <title>Jam Factory – Jemchik</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/styles/ui.css">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -16,7 +16,7 @@ body { margin:0; overflow:hidden; background:#000; }
   max-width:390px; height:100dvh; margin:0 auto;
   display:flex; flex-direction:column;
   position:relative; overflow:hidden;
-  background: url(assets/hub/bg_factory_lv01.png) center/cover no-repeat;
+  background: url(assets/hub/bg_factory_lv01_trimmed.png) center/cover no-repeat;
 }
 
 .top-bar {
@@ -29,68 +29,199 @@ body { margin:0; overflow:hidden; background:#000; }
 .title-area {
   margin-top:50px;
   display:flex; flex-direction:column; align-items:center;
-  gap:2px;
+  gap:2px; flex-shrink:0;
 }
 
+/* ── Jemchik area ── */
 .jemchik-area {
-  flex:1; display:flex; align-items:flex-end; justify-content:center;
-  min-height:0; margin-bottom:8px;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  position:relative;
+  padding-top:0; padding-bottom:100px;
+  flex:1; min-height:0;
 }
-.jemchik-area img {
-  width:52%; height:auto; max-height:240px;
+.jemchik-container {
+  position:relative;
+  display:flex; align-items:center; justify-content:center;
+  overflow:visible;
+}
+.jemchik-img {
+  width:72%; height:auto; max-height:320px;
   cursor:pointer; object-fit:contain;
+  transition: opacity 0.3s ease;
+}
+.jemchik-hat {
+  position:absolute;
+  pointer-events:none;
+  transition:opacity 0.3s;
 }
 @keyframes bounce {
   0%   { transform:translateY(0); }
   35%  { transform:translateY(-18px); }
   100% { transform:translateY(0); }
 }
-.jemchik-area img.bouncing { animation:bounce 0.3s ease; }
+.jemchik-img.bouncing { animation:bounce 0.3s ease; }
 
-.bars {
-  padding:0 16px;
-  display:flex; flex-direction:column; gap:9px;
-}
-
-/* ── BUTTONS ── */
-.buttons-row {
-  display:flex; gap:12px; padding:10px 16px 0;
-}
-.buttons-row .btn-game,
-.buttons-row .btn-game-green {
-  flex:1;
-  font-size:20px;
+.mood-label {
+  display:none;
 }
 
-.coin-icon-sm { width:18px; height:18px; vertical-align:middle; margin:0 2px; }
-
-/* ── WARDROBE ── */
-.wardrobe-section {
-  padding:10px 0 4px;
+/* ── Stat Buttons ── */
+.stat-buttons {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:10px;
+  padding:0 24px;
+  position:absolute;
+  bottom:70px;
+  left:0; right:0;
+  z-index:15;
 }
-.wardrobe-title {
-  font:700 15px var(--font-title); color:#fff;
-  text-shadow:0 1px 3px rgba(0,0,0,0.6);
-  padding:0 20px; margin-bottom:8px;
-}
-.wardrobe-scroll {
-  display:flex; gap:10px; overflow-x:auto;
-  padding:0 20px 4px;
-  -webkit-overflow-scrolling:touch;
-}
-.wardrobe-scroll::-webkit-scrollbar { display:none; }
-.hat-card {
-  flex-shrink:0; width:58px; height:58px;
-  background:rgba(255,255,255,0.25); border-radius:14px;
-  display:flex; align-items:center; justify-content:center;
-  font:26px var(--font-body); cursor:pointer;
-  border:2.5px solid rgba(255,255,255,0.15);
+.stat-btn {
+  position:relative;
+  cursor:pointer;
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px;
+  border-radius:16px;
+  background:rgba(255,240,215,0.85);
+  border:2px solid transparent;
   backdrop-filter:blur(4px);
   -webkit-backdrop-filter:blur(4px);
-  transition:border-color 0.15s, background 0.15s;
+  transition:transform 0.1s;
 }
-.hat-card:active { transform:scale(0.93); }
-.hat-card.locked { opacity:0.5; }
+.stat-btn:active { transform:scale(0.95); }
+.stat-btn-ring {
+  width:48px; height:48px; flex-shrink:0;
+  border-radius:50%;
+  background:conic-gradient(#2ECC71 0deg, #2ECC71 360deg, rgba(200,180,150,0.3) 360deg);
+  display:flex; align-items:center; justify-content:center;
+  transition:background 0.3s;
+}
+.stat-btn-inner {
+  width:40px; height:40px; border-radius:50%;
+  background:rgba(255,248,230,0.95);
+  display:flex; align-items:center; justify-content:center;
+}
+.action-icon-img {
+  width:34px; height:34px; object-fit:contain;
+}
+.stat-btn-label {
+  font:700 13px var(--font-title);
+  color:#5C4A2A;
+  text-align:left;
+}
+.stat-btn.btn-disabled .stat-btn-inner {
+  opacity:0.5;
+}
+.stat-btn .cooldown-overlay {
+  position:absolute; top:0; left:0;
+  width:48px; height:48px; border-radius:50%;
+  background:rgba(0,0,0,0.5);
+  display:flex; align-items:center; justify-content:center;
+  font:700 12px var(--font-body); color:#fff;
+  z-index:2;
+}
+
+/* ── Evolution bar ── */
+.evo-bar {
+  width:100%; height:6px; border-radius:3px;
+  background:rgba(255,255,255,0.2);
+  margin-top:4px; overflow:hidden;
+}
+.evo-bar-fill {
+  height:100%; border-radius:3px;
+  background:linear-gradient(90deg, #F1C40F, #E67E22);
+  transition:width 0.5s ease;
+}
+#subtitle-badge {
+  min-width:120px; text-align:center;
+}
+
+/* ── Evolution animation overlay ── */
+.evo-overlay {
+  position:fixed; inset:0; z-index:999;
+  background:rgba(0,0,0,0.85);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.4s;
+}
+.evo-overlay.show { opacity:1; pointer-events:auto; }
+.evo-overlay .evo-title {
+  font:800 28px var(--font-title);
+  color:#FFD700; text-shadow:0 2px 8px rgba(255,215,0,0.5);
+  margin-bottom:20px;
+}
+.evo-overlay .evo-sprite {
+  width:200px; height:200px; object-fit:contain;
+}
+.evo-overlay .evo-stage-name {
+  font:700 22px var(--font-title);
+  color:#fff; margin-top:16px;
+}
+@keyframes evoPulse {
+  0%   { transform:scale(0.5); opacity:0; }
+  50%  { transform:scale(1.15); opacity:1; }
+  100% { transform:scale(1); opacity:1; }
+}
+.evo-overlay.show .evo-sprite { animation:evoPulse 0.8s ease-out; }
+
+.coin-icon-sm { width:16px; height:16px; vertical-align:middle; margin:0 1px; }
+.btn-disabled { opacity:0.5; pointer-events:none; }
+
+/* ── ACTION ANIMATIONS ── */
+.action-particles {
+  position:absolute; top:0; left:0; right:0; bottom:0;
+  pointer-events:none; overflow:hidden;
+  z-index:20;
+}
+.particle {
+  position:absolute;
+  font-size:28px;
+  animation-fill-mode:forwards;
+  pointer-events:none;
+}
+
+/* Feed — food icons falling */
+@keyframes foodFall {
+  0%   { opacity:1; transform:translateY(0) scale(1) rotate(0deg); }
+  80%  { opacity:1; }
+  100% { opacity:0; transform:translateY(120px) scale(0.5) rotate(30deg); }
+}
+.particle-food { animation:foodFall 1.2s ease-in forwards; }
+
+/* Play — stars/confetti burst */
+@keyframes starBurst {
+  0%   { opacity:1; transform:translate(0,0) scale(0.5); }
+  50%  { opacity:1; transform:translate(var(--dx), var(--dy)) scale(1.2); }
+  100% { opacity:0; transform:translate(var(--dx2), var(--dy2)) scale(0.3); }
+}
+.particle-star { animation:starBurst 1s ease-out forwards; }
+
+/* Pet — hearts float up */
+@keyframes heartFloat {
+  0%   { opacity:1; transform:translateY(0) scale(0.5); }
+  50%  { opacity:1; transform:translateY(-60px) scale(1.1); }
+  100% { opacity:0; transform:translateY(-120px) scale(0.7); }
+}
+.particle-heart { animation:heartFloat 1.2s ease-out forwards; }
+
+/* Bath — bubbles rise */
+@keyframes bubbleRise {
+  0%   { opacity:0.8; transform:translateY(0) scale(0.6); }
+  50%  { opacity:1; transform:translateY(-50px) scale(1); }
+  100% { opacity:0; transform:translateY(-110px) scale(0.4); }
+}
+.particle-bubble { animation:bubbleRise 1.4s ease-out forwards; }
+
+/* Sleep — ZZZ float */
+@keyframes zzzFloat {
+  0%   { opacity:1; transform:translate(0,0) scale(0.6); }
+  50%  { opacity:0.8; transform:translate(20px,-40px) scale(1.1); }
+  100% { opacity:0; transform:translate(40px,-80px) scale(0.5); }
+}
+.particle-zzz { animation:zzzFloat 1.5s ease-out forwards; }
+
+
 </style>
 </head>
 <body>
@@ -113,46 +244,46 @@ body { margin:0; overflow:hidden; background:#000; }
   </div>
 
   <div class="title-area">
-    <div class="title-plank">Jemchik</div>
-    <div class="subtitle-badge">Droplet</div>
+    <div class="title-plank" id="stage-name">Jelly Drop</div>
+    <div class="subtitle-badge" id="subtitle-badge">
+      <span id="evo-progress-text">0/7</span>
+      <div class="evo-bar"><div class="evo-bar-fill" id="evo-bar-fill"></div></div>
+    </div>
   </div>
 
   <div class="jemchik-area">
-    <img src="assets/hub/jemchik_stage1_trimmed.png" id="jemchik" alt="Jemchik">
+    <div class="action-particles" id="action-particles"></div>
+    <div class="jemchik-container" id="jemchikContainer">
+      <img class="jemchik-img" src="assets/jemchik/stage1/jemchik_happy.png" id="jemchik" alt="Jemchik">
+      <img class="jemchik-hat" id="jemchik-hat" src="" alt="" style="display:none">
+    </div>
+    <div class="mood-label" id="mood-label"></div>
+
+  <div class="stat-buttons">
+    <div class="stat-btn" id="btn-feed">
+      <div class="stat-btn-ring" id="ring-satiety"><div class="stat-btn-inner"><img class="action-icon-img" src="assets/ui/icon_feed.png" alt="Feed"></div></div>
+      <div class="stat-btn-label" data-i18n="jemchik.feed">Feed</div>
+    </div>
+    <div class="stat-btn" id="btn-play-jem">
+      <div class="stat-btn-ring" id="ring-joy"><div class="stat-btn-inner"><img class="action-icon-img" src="assets/ui/icon_play.png" alt="Play"></div></div>
+      <div class="stat-btn-label" data-i18n="jemchik.play">Play</div>
+    </div>
+    <div class="stat-btn" id="btn-sleep">
+      <div class="stat-btn-ring" id="ring-energy"><div class="stat-btn-inner"><img class="action-icon-img" src="assets/ui/icon_sleep.png" alt="Sleep"></div></div>
+      <div class="stat-btn-label" data-i18n="jemchik.sleep">Sleep</div>
+    </div>
+    <div class="stat-btn" id="btn-bath">
+      <div class="stat-btn-ring" id="ring-hygiene"><div class="stat-btn-inner"><img class="action-icon-img" src="assets/ui/icon_bath.png" alt="Bath"></div></div>
+      <div class="stat-btn-label" data-i18n="jemchik.bath">Bath</div>
+    </div>
   </div>
 
-  <div class="bars">
-    <div class="stat-bar-row">
-      <span class="bar-icon">&#x1F356;</span>
-      <span class="bar-name">Satiety</span>
-      <div class="css-bar">
-        <div class="css-bar-fill fill-orange" id="fill-satiety" style="width:100%"></div>
-      </div>
-    </div>
-    <div class="stat-bar-row">
-      <span class="bar-icon">&#x2B50;</span>
-      <span class="bar-name">Joy</span>
-      <div class="css-bar">
-        <div class="css-bar-fill fill-yellow" id="fill-joy" style="width:100%"></div>
-      </div>
-    </div>
-    <div class="stat-bar-row">
-      <span class="bar-icon">&#x26A1;</span>
-      <span class="bar-name">Energy</span>
-      <div class="css-bar">
-        <div class="css-bar-fill fill-green" id="fill-energy" style="width:100%"></div>
-      </div>
-    </div>
   </div>
 
-  <div class="buttons-row">
-    <button class="btn-game" id="btn-feed">Feed <img class="coin-icon-sm" src="assets/hub/icon_coin.png" alt=""> 5</button>
-    <button class="btn-game-green" id="btn-play-jem">Play <img class="coin-icon-sm" src="assets/hub/icon_coin.png" alt=""> 3</button>
-  </div>
-
-  <div class="wardrobe-section">
-    <div class="wardrobe-title">Wardrobe</div>
-    <div class="wardrobe-scroll" id="wardrobe-scroll"></div>
+  <div class="evo-overlay" id="evo-overlay">
+    <div class="evo-title" id="evo-title">Evolution!</div>
+    <img class="evo-sprite" id="evo-sprite" src="" alt="">
+    <div class="evo-stage-name" id="evo-stage-name"></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -167,10 +298,31 @@ body { margin:0; overflow:hidden; background:#000; }
 </div>
 
 <script src="src/managers/GameManager.js"></script>
+<script src="src/utils/AudioManager.js"></script>
+<script src="src/utils/i18n.js"></script>
+<script src="src/managers/DailyChallenges.js"></script>
+<script src="src/utils/SpeechBubble.js"></script>
+<script src="src/data/hats.js"></script>
+<script src="src/minigames/JemchikActions.js"></script>
 <script>
 GameManager.load();
-GameManager.checkStreak();
+AudioManager.init();
+AudioManager.playMusic('music_main');
+DailyChallenges.init();
+var _streakResult = GameManager.checkStreak();
 GameManager.updateBars();
+var _savedLang = GameManager.getLanguage();
+I18n.load(_savedLang || undefined).then(function() {
+  I18n.applyToDOM();
+  refreshUI();
+});
+
+var MOOD_EMOJIS = {
+  angry: '\uD83D\uDE21', hungry: '\uD83C\uDF54', sad: '\uD83D\uDE22',
+  sleepy: '\uD83D\uDE34', love: '\uD83D\uDC96', happy: '\uD83D\uDE04', content: '\uD83D\uDE0C'
+};
+
+function _t(k, p) { return typeof I18n !== 'undefined' ? I18n.t(k, p) : k; }
 
 function showToast(msg) {
   var t = document.getElementById('toast');
@@ -179,93 +331,211 @@ function showToast(msg) {
   setTimeout(function() { t.classList.remove('show'); }, 1500);
 }
 
+function updateJemchikSprite() {
+  var state = GameManager.getJemchikState();
+  var stage = GameManager.getJemchikStage();
+  var jem = document.getElementById('jemchik');
+  jem.src = 'assets/jemchik/stage' + stage + '/jemchik_' + state + '.png';
+  var stateText = _t('jemchik.states.' + state);
+  document.getElementById('mood-label').textContent = stateText + ' ' + (MOOD_EMOJIS[state] || '');
+  document.getElementById('stage-name').textContent = GameManager.getJemchikStageName();
+  var evo = GameManager.getEvolutionProgress();
+  document.getElementById('evo-progress-text').textContent = evo.current + '/' + evo.target + ' ' + _t('jemchik.days');
+  document.getElementById('evo-bar-fill').style.width = evo.pct + '%';
+  updateHat();
+}
+
+function updateHat() {
+  var hatId = GameManager.getSelectedHat();
+  var hatImg = document.getElementById('jemchik-hat');
+  var spriteImg = document.getElementById('jemchik');
+  if (!hatId) { hatImg.style.display = 'none'; return; }
+  var hatData = null;
+  for (var i = 0; i < HATS_CATALOG.length; i++) {
+    if (HATS_CATALOG[i].id === hatId) { hatData = HATS_CATALOG[i]; break; }
+  }
+  if (!hatData) { hatImg.style.display = 'none'; return; }
+  hatImg.src = 'assets/jemchik/hats/' + hatData.file;
+  hatImg.style.display = 'block';
+  var sw = spriteImg.offsetWidth;
+  var sh = spriteImg.offsetHeight;
+  var stage = GameManager.getJemchikStage();
+  var sp = hatData[stage] || hatData[1];
+  var hatW = sw * sp.scale;
+  var hatH = hatW; // all hat images are 1:1
+  // Place hat so its anchor point (brim/band) sits at the head target
+  var hatTop = sh * sp.headY - hatH * hatData.anchorY;
+  hatImg.style.width = hatW + 'px';
+  hatImg.style.height = 'auto';
+  hatImg.style.left = '50%';
+  hatImg.style.transform = 'translateX(-50%)';
+  hatImg.style.top = hatTop + 'px';
+}
+
+window.addEventListener('resize', updateHat);
+
+function showEvolutionAnimation(newStage) {
+  AudioManager.playSFX('evolution');
+  var overlay = document.getElementById('evo-overlay');
+  var state = GameManager.getJemchikState();
+  document.getElementById('evo-sprite').src = 'assets/jemchik/stage' + newStage + '/jemchik_' + state + '.png';
+  document.getElementById('evo-stage-name').textContent = GameManager.getJemchikStageName();
+  document.getElementById('evo-title').textContent = _t('jemchik.evolved');
+  overlay.classList.add('show');
+  setTimeout(function() { overlay.classList.remove('show'); }, 3000);
+  overlay.onclick = function() { overlay.classList.remove('show'); };
+}
+
+function getStatColor(value) {
+  if (value <= 10) return '#E74C3C';
+  if (value <= 50) return '#E67E22';
+  return '#2ECC71';
+}
+
+function updateStatButton(ringId, value) {
+  var ring = document.getElementById(ringId);
+  var deg = Math.round((value / 100) * 360);
+  var color = getStatColor(value);
+  ring.style.background = 'conic-gradient(' + color + ' 0deg, ' + color + ' ' + deg + 'deg, rgba(255,255,255,0.15) ' + deg + 'deg)';
+}
+
 function refreshUI() {
   document.getElementById('jam-count').textContent = GameManager.getJam().toLocaleString();
   document.getElementById('coin-count').textContent = GameManager.getCoins().toLocaleString();
-  var sat = GameManager.getSatiety();
-  var joy = GameManager.getJoy();
-  var eng = GameManager.getEnergy();
-  document.getElementById('fill-satiety').style.width = sat + '%';
-  document.getElementById('fill-joy').style.width     = joy + '%';
-  document.getElementById('fill-energy').style.width  = eng + '%';
+  updateStatButton('ring-satiety', GameManager.getSatiety());
+  updateStatButton('ring-joy', GameManager.getJoy());
+  updateStatButton('ring-energy', GameManager.getEnergy());
+  updateStatButton('ring-hygiene', GameManager.getHygiene());
+  updateJemchikSprite();
 }
 refreshUI();
 
+// ── Evolution animation (if evolved on this login) ──
+if (_streakResult && _streakResult.evolved) {
+  setTimeout(function() { showEvolutionAnimation(_streakResult.newStage); }, 500);
+}
+
+// ── Particle effects ──
+function spawnParticles(type, emojis, count) {
+  var container = document.getElementById('action-particles');
+  var rect = container.getBoundingClientRect();
+  for (var i = 0; i < count; i++) {
+    var p = document.createElement('div');
+    p.className = 'particle particle-' + type;
+    p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    var x = 30 + Math.random() * (rect.width - 60);
+    var y = rect.height * 0.3 + Math.random() * rect.height * 0.3;
+
+    if (type === 'star') {
+      var dx = (Math.random() - 0.5) * 120;
+      var dy = (Math.random() - 0.5) * 120;
+      p.style.setProperty('--dx', dx + 'px');
+      p.style.setProperty('--dy', dy + 'px');
+      p.style.setProperty('--dx2', dx * 1.5 + 'px');
+      p.style.setProperty('--dy2', dy * 1.5 + 'px');
+      x = rect.width / 2;
+      y = rect.height * 0.5;
+    }
+
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.animationDelay = (Math.random() * 0.3) + 's';
+    container.appendChild(p);
+    (function(el) {
+      setTimeout(function() { el.remove(); }, 2000);
+    })(p);
+  }
+}
+
+// ── Speech bubble ──
+var speechBubble = new SpeechBubble(document.getElementById('app'), { lang: 'en' });
+
+function showBubbleDelayed(delay) {
+  setTimeout(function() {
+    var rect = jem.getBoundingClientRect();
+    var cRect = document.getElementById('app').getBoundingClientRect();
+    var cx = rect.left + rect.width / 2 - cRect.left;
+    var cy = rect.top - cRect.top;
+    speechBubble.show(GameManager.getJemchikState(), cx, cy);
+    AudioManager.playSFX('jemchik_bubble');
+  }, delay || 0);
+}
+
+// ── Jemchik tap bounce ──
 var jem = document.getElementById('jemchik');
 jem.addEventListener('click', function() {
   jem.classList.remove('bouncing');
   void jem.offsetWidth;
   jem.classList.add('bouncing');
+  AudioManager.playSFX('jemchik_tap');
+  showBubbleDelayed(50);
 });
 jem.addEventListener('animationend', function() { jem.classList.remove('bouncing'); });
 
+// ── Action buttons (mini-games) ──
+var actions = new JemchikActions(document.getElementById('app'));
+
 document.getElementById('btn-feed').addEventListener('click', function() {
-  if (GameManager.feedJemchik()) {
-    showToast('Yummy! Satiety +25');
+  actions.startFeed(function() {
+    AudioManager.playSFX('feed_done');
+    GameManager.feedJemchik();
     refreshUI();
-  } else {
-    showToast('Not enough coins!');
-  }
+    showBubbleDelayed(500);
+  });
 });
 
 document.getElementById('btn-play-jem').addEventListener('click', function() {
-  if (GameManager.playWithJemchik()) {
-    showToast('Fun! Joy +20');
-    jem.classList.remove('bouncing');
-    void jem.offsetWidth;
-    jem.classList.add('bouncing');
+  actions.startPlay(function() {
+    AudioManager.playSFX('play_done');
+    GameManager.playWithJemchik();
     refreshUI();
-  } else {
-    showToast('Not enough coins!');
-  }
+    showBubbleDelayed(500);
+  });
 });
 
-(function renderWardrobe() {
-  var hats = [
-    { id:'hat_none', emoji:'\u274C', label:'None' },
-    { id:'hat_crown', emoji:'\uD83D\uDC51', label:'Crown', price:50 },
-    { id:'hat_tophat', emoji:'\uD83C\uDFA9', label:'Top Hat', price:100 },
-    { id:'hat_cap', emoji:'\uD83E\uDDE2', label:'Cap', price:30 },
-    { id:'hat_party', emoji:'\uD83E\uDD73', label:'Party', price:80 },
-  ];
-  var scroll = document.getElementById('wardrobe-scroll');
-  var unlockedHats = GameManager.getUnlockedHats();
-  var selectedHat = GameManager.getSelectedHat();
-  hats.forEach(function(hat) {
-    var card = document.createElement('div');
-    card.className = 'hat-card';
-    var isNone = hat.id === 'hat_none';
-    var unlocked = isNone || unlockedHats.includes(hat.id);
-    if (!unlocked) card.classList.add('locked');
-    if (selectedHat === hat.id || (isNone && !selectedHat)) {
-      card.style.borderColor = '#FFD700';
-      card.style.background = 'rgba(255,215,0,0.3)';
-    }
-    card.textContent = hat.emoji;
-    card.addEventListener('click', function() {
-      if (isNone) {
-        GameManager.selectHat(null);
-        GameManager._data.selectedHat = null;
-        GameManager.save();
-        renderWardrobe();
-        return;
-      }
-      if (unlocked) {
-        GameManager.selectHat(hat.id);
-        renderWardrobe();
-      } else {
-        if (GameManager.buyHat(hat.id, hat.price)) {
-          showToast('Unlocked ' + hat.label + '!');
-          refreshUI();
-          renderWardrobe();
-        } else {
-          showToast('Not enough coins!');
-        }
-      }
-    });
-    scroll.appendChild(card);
+document.getElementById('btn-sleep').addEventListener('click', function() {
+  actions.startSleep(function() {
+    AudioManager.playSFX('sleep_done');
+    GameManager.sleepJemchik();
+    refreshUI();
+    showBubbleDelayed(500);
   });
+});
+
+document.getElementById('btn-bath').addEventListener('click', function() {
+  actions.startBath(function() {
+    AudioManager.playSFX('bath_done');
+    GameManager.bathJemchik();
+    refreshUI();
+    showBubbleDelayed(500);
+  });
+});
+
+// ── Auto-refresh sprite every 30s ──
+setInterval(function() {
+  GameManager.updateBars();
+  refreshUI();
+}, 30000);
+
+// ── Low stat toasts on load ──
+(function checkLowStats() {
+  var warnings = [];
+  if (GameManager.getSatiety() < 25) warnings.push('Jemchik is hungry!');
+  if (GameManager.getJoy() < 25) warnings.push('Jemchik is sad!');
+  if (GameManager.getEnergy() < 25) warnings.push('Jemchik is tired!');
+  if (GameManager.getHygiene() < 25) warnings.push('Jemchik needs a bath!');
+  if (warnings.length > 0) {
+    setTimeout(function() { showToast(warnings[0]); }, 500);
+    for (var i = 1; i < warnings.length; i++) {
+      (function(msg, delay) {
+        setTimeout(function() { showToast(msg); }, delay);
+      })(warnings[i], 500 + i * 2000);
+    }
+  }
 })();
+window.addEventListener('pageshow', function(e) { if (e.persisted) window.location.reload(); });
+window.addEventListener('beforeunload', function() { GameManager.saveNow(); });
+
 </script>
 </body>
 </html>

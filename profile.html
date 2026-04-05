@@ -6,7 +6,7 @@
 <title>Jam Factory – Profile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/styles/ui.css">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -16,7 +16,7 @@ body { margin:0; overflow:hidden; background:#000; }
   max-width:390px; height:100dvh; margin:0 auto;
   display:flex; flex-direction:column;
   position:relative; overflow:hidden;
-  background:url(assets/profile/bg_profile_page.png) center/cover no-repeat;
+  background:url(assets/profile/bg_profile_page.jpg) center/cover no-repeat;
 }
 
 /* -- TOP BAR -- */
@@ -128,6 +128,15 @@ body { margin:0; overflow:hidden; background:#000; }
 }
 .item-card.type-bg .sq-content-bg img { width:100%; height:100%; object-fit:cover; }
 
+.item-card.type-hat .item-square,
+.item-card.type-hat .sq-bg { width:64px; height:64px; }
+.item-card.type-hat .sq-content { width:48px; height:48px; }
+.item-card.type-hat .sq-emoji {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  font-size:32px; z-index:2;
+}
+
 .item-card.selected .item-square {
   outline:2.5px solid #FFD700; outline-offset:2px; border-radius:10px;
 }
@@ -187,12 +196,15 @@ body { margin:0; overflow:hidden; background:#000; }
         <img src="assets/hub/icon_coin.png" alt="">
         <span id="coin-count">0</span>
       </div>
+      <div class="currency-badge" style="cursor:pointer;padding:6px 10px;" onclick="window.location.href='settings.html'">
+        &#x2699;&#xFE0F;
+      </div>
     </div>
   </div>
 
   <!-- TITLE -->
   <div class="title-area">
-    <div class="title-plank">Profile</div>
+    <div class="title-plank" data-i18n="profile.title">Profile</div>
   </div>
 
   <!-- SCROLLABLE CONTENT -->
@@ -214,37 +226,43 @@ body { margin:0; overflow:hidden; background:#000; }
     <!-- STATS -->
     <div class="stats-grid">
       <div class="stat-card">
-        <img class="stat-icon" src="assets/profile/stats/icon_jam.png" alt="">
-        <span class="stat-label">Total Jam</span>
-        <span class="stat-value" id="stat-jam">0</span>
+        <img class="stat-icon" src="assets/profile/stats/icon_streak.png" alt="">
+        <div class="stat-label" data-i18n="profile.dayStreak">Day Streak</div>
+        <div class="stat-value" id="stat-streak">0</div>
       </div>
       <div class="stat-card">
         <img class="stat-icon" src="assets/profile/stats/icon_best.png" alt="">
-        <span class="stat-label">Best ZigZag</span>
-        <span class="stat-value" id="stat-best">0</span>
+        <div class="stat-label" data-i18n="profile.bestScore">Best Score</div>
+        <div class="stat-value" id="stat-best">0</div>
       </div>
       <div class="stat-card">
-        <img class="stat-icon" src="assets/profile/stats/icon_games.png" alt="">
-        <span class="stat-label">Games Played</span>
-        <span class="stat-value" id="stat-games">0</span>
+        <img class="stat-icon" src="assets/profile/stats/icon_jam.png" alt="">
+        <div class="stat-label" data-i18n="profile.totalJam">Total Jam</div>
+        <div class="stat-value" id="stat-jam">0</div>
       </div>
       <div class="stat-card">
-        <img class="stat-icon" src="assets/profile/stats/icon_streak.png" alt="">
-        <span class="stat-label">Day Streak</span>
-        <span class="stat-value" id="stat-streak">1</span>
+        <img class="stat-icon" src="assets/hub/icon_coin.png" alt="">
+        <div class="stat-label" data-i18n="profile.totalCoins">Total Coins</div>
+        <div class="stat-value" id="stat-coins">0</div>
       </div>
     </div>
 
     <!-- AVATARS -->
     <div class="section">
-      <div class="section-title">Avatars</div>
+      <div class="section-title" data-i18n="profile.avatars">Avatars</div>
       <div class="section-scroll" id="avatars-scroll"></div>
     </div>
 
     <!-- BACKGROUNDS -->
     <div class="section">
-      <div class="section-title">Backgrounds</div>
+      <div class="section-title" data-i18n="profile.backgrounds">Backgrounds</div>
       <div class="section-scroll" id="bgs-scroll"></div>
+    </div>
+
+    <!-- HATS -->
+    <div class="section">
+      <div class="section-title" data-i18n="profile.hats">Hats</div>
+      <div class="section-scroll" id="hats-scroll"></div>
     </div>
 
   </div>
@@ -256,8 +274,8 @@ body { margin:0; overflow:hidden; background:#000; }
       <img class="popup-preview" id="popup-preview" src="" alt="">
       <div class="popup-price" id="popup-price"></div>
       <div class="popup-btns">
-        <button class="btn-game" id="popup-cancel">Cancel</button>
-        <button class="btn-game-green" id="popup-buy">Buy</button>
+        <button class="btn-game" id="popup-cancel" data-i18n="common.cancel">Cancel</button>
+        <button class="btn-game-green" id="popup-buy" data-i18n="profile.buy">Buy</button>
       </div>
     </div>
   </div>
@@ -274,10 +292,24 @@ body { margin:0; overflow:hidden; background:#000; }
 </div>
 
 <script src="src/managers/GameManager.js"></script>
+<script src="src/utils/AudioManager.js"></script>
+<script src="src/utils/i18n.js"></script>
+<script src="src/managers/DailyChallenges.js"></script>
+<script src="src/data/hats.js"></script>
 <script>
 GameManager.load();
+AudioManager.init();
+AudioManager.playMusic('music_main');
+DailyChallenges.init();
 GameManager.checkStreak();
 GameManager.updateBars();
+var _savedLang = GameManager.getLanguage();
+I18n.load(_savedLang || undefined).then(function() {
+  I18n.applyToDOM();
+  refreshAll();
+});
+
+function _t(k, p) { return typeof I18n !== 'undefined' ? I18n.t(k, p) : k; }
 
 function showToast(msg) {
   var t = document.getElementById('toast');
@@ -321,10 +353,12 @@ const BACKGROUNDS = [
   { id:'bg_profile_space',    file:'bg_profile_space',    price:700 },
 ];
 
+// HATS_CATALOG loaded from src/data/hats.js
+
 const WOOD_SQ = 'assets/profile/wooden_square_trimmed.png';
 
 function assetPath(file) { return 'assets/profile/' + file + '_trimmed.png'; }
-function bgPath(file) { return 'assets/profile/' + file + '.png'; }
+function bgPath(file) { return 'assets/profile/' + file + '_trimmed.jpg'; }
 
 function refreshAll() {
   document.getElementById('jam-count').textContent  = GameManager.getJam().toLocaleString();
@@ -338,19 +372,23 @@ function refreshAll() {
   document.getElementById('cur-avatar').src = assetPath(av.file);
   document.getElementById('cur-bg').src     = bgPath(bg.file);
 
-  document.getElementById('profile-name').textContent  = 'Droplet';
-  document.getElementById('profile-level').textContent = 'Level ' + GameManager.getFactoryLevel();
+  document.getElementById('profile-name').textContent  = GameManager.getJemchikStageName();
+  var epoch = GameManager.getFactoryEpoch();
+  document.getElementById('profile-level').textContent = epoch.name + ' Lv.' + GameManager.getFactoryLevel();
 
-  document.getElementById('stat-jam').textContent    = GameManager.getJam().toLocaleString();
-  document.getElementById('stat-best').textContent   = GameManager.getBestScore('zigzag').toLocaleString();
-  document.getElementById('stat-games').textContent  = GameManager.getGamesPlayed();
   document.getElementById('stat-streak').textContent = GameManager.getStreak();
+  var scores = GameManager._data.bestScores || {};
+  var vals = Object.values(scores);
+  document.getElementById('stat-best').textContent = vals.length ? Math.max.apply(null, vals) : 0;
+  document.getElementById('stat-jam').textContent = (GameManager._data.totalJamEarned || 0).toLocaleString();
+  document.getElementById('stat-coins').textContent = (GameManager._data.totalCoinsEarned || 0).toLocaleString();
 
   const unlockedAvatars = GameManager.getUnlockedAvatars();
   const unlockedBgs     = GameManager.getUnlockedBgs();
 
   renderSection('avatars-scroll', AVATARS, 'avatar', unlockedAvatars, selAvatar);
   renderSection('bgs-scroll',     BACKGROUNDS, 'bg',  unlockedBgs,    selBg);
+  renderHats();
 }
 
 function renderSection(containerId, items, type, unlockedList, selectedId) {
@@ -390,12 +428,81 @@ function renderSection(containerId, items, type, unlockedList, selectedId) {
     const price = document.createElement('div');
     price.className = 'price-tag' + (item.price === 0 ? ' free' : '');
     if (item.price === 0) {
-      price.textContent = 'Free';
+      price.textContent = _t('profile.free');
     } else {
-      price.innerHTML = '<img src="assets/hub/icon_jam_trimmed.png" style="width:10px;height:10px;vertical-align:-1px;margin-right:2px;">' + item.price;
+      price.innerHTML = '<img src="assets/hub/icon_coin.png" style="width:10px;height:10px;vertical-align:-1px;margin-right:2px;">' + item.price;
     }
     card.appendChild(price);
     card.addEventListener('click', () => onItemClick(type, item));
+    container.appendChild(card);
+  });
+}
+
+function renderHats() {
+  var container = document.getElementById('hats-scroll');
+  container.innerHTML = '';
+  var unlockedHats = GameManager.getUnlockedHats();
+  var selectedHat = GameManager.getSelectedHat();
+
+  // "None" card
+  var noneCard = document.createElement('div');
+  noneCard.className = 'item-card type-hat' + (!selectedHat ? ' selected' : '');
+  var noneSq = document.createElement('div');
+  noneSq.className = 'item-square';
+  var noneBg = document.createElement('img');
+  noneBg.className = 'sq-bg';
+  noneBg.src = WOOD_SQ;
+  noneSq.appendChild(noneBg);
+  var noneIcon = document.createElement('div');
+  noneIcon.className = 'sq-emoji';
+  noneIcon.textContent = '\u274C';
+  noneSq.appendChild(noneIcon);
+  noneCard.appendChild(noneSq);
+  var nonePrice = document.createElement('div');
+  nonePrice.className = 'price-tag free';
+  nonePrice.textContent = _t('profile.free');
+  noneCard.appendChild(nonePrice);
+  noneCard.addEventListener('click', function() {
+    GameManager.selectHat(null);
+    refreshAll();
+  });
+  container.appendChild(noneCard);
+
+  // Hat cards from catalog
+  HATS_CATALOG.forEach(function(hat) {
+    var unlocked = unlockedHats.includes(hat.id);
+    var selected = selectedHat === hat.id;
+    var card = document.createElement('div');
+    card.className = 'item-card type-hat' + (selected ? ' selected' : '') + (!unlocked ? ' locked' : '');
+    var sq = document.createElement('div');
+    sq.className = 'item-square';
+    var sqBg = document.createElement('img');
+    sqBg.className = 'sq-bg';
+    sqBg.src = WOOD_SQ;
+    sq.appendChild(sqBg);
+    var content = document.createElement('img');
+    content.className = 'sq-content';
+    content.src = 'assets/jemchik/hats/' + hat.file;
+    sq.appendChild(content);
+    if (!unlocked) {
+      var lock = document.createElement('div');
+      lock.className = 'lock-badge';
+      lock.textContent = '\uD83D\uDD12';
+      sq.appendChild(lock);
+    }
+    card.appendChild(sq);
+    var price = document.createElement('div');
+    price.className = 'price-tag';
+    price.innerHTML = '<img src="assets/hub/icon_coin.png" style="width:10px;height:10px;vertical-align:-1px;margin-right:2px;">' + hat.price;
+    card.appendChild(price);
+    card.addEventListener('click', function() {
+      if (unlocked) {
+        GameManager.selectHat(hat.id);
+        refreshAll();
+      } else {
+        onItemClick('hat', hat);
+      }
+    });
     container.appendChild(card);
   });
 }
@@ -404,28 +511,38 @@ let pendingPurchase = null;
 
 function onItemClick(type, item) {
   const unlockedList = type === 'avatar' ? GameManager.getUnlockedAvatars()
+                     : type === 'hat' ? GameManager.getUnlockedHats()
                      : GameManager.getUnlockedBgs();
   if (unlockedList.includes(item.id)) {
+    AudioManager.playSFX('equip');
     if (type === 'avatar') GameManager.selectAvatar(item.id);
     if (type === 'bg')     GameManager.selectBg(item.id);
+    if (type === 'hat')    GameManager.selectHat(item.id);
     refreshAll();
   } else {
     pendingPurchase = { type, item };
-    document.getElementById('popup-title').textContent = 'Unlock?';
-    document.getElementById('popup-preview').src =
-      type === 'bg' ? bgPath(item.file) : assetPath(item.file);
+    document.getElementById('popup-title').textContent = _t('profile.unlock');
+    document.getElementById('popup-preview').style.display = 'block';
+    if (type === 'hat') {
+      document.getElementById('popup-preview').src = 'assets/jemchik/hats/' + item.file;
+    } else {
+      document.getElementById('popup-preview').src =
+        type === 'bg' ? bgPath(item.file) : assetPath(item.file);
+    }
     var priceEl = document.getElementById('popup-price');
-    priceEl.innerHTML = '<img src="assets/hub/icon_jam_trimmed.png"> ' + item.price + ' jam';
+    priceEl.innerHTML = '<img src="assets/hub/icon_coin.png"> ' + item.price;
     priceEl.style.color =
-      GameManager.getJam() >= item.price ? '#4CAF50' : '#e74c3c';
+      GameManager.getCoins() >= item.price ? '#4CAF50' : '#e74c3c';
     document.getElementById('popup').classList.add('show');
   }
 }
 
-document.getElementById('popup-cancel').addEventListener('click', () => {
+function closePopup() {
   document.getElementById('popup').classList.remove('show');
   pendingPurchase = null;
-});
+}
+
+document.getElementById('popup-cancel').addEventListener('click', closePopup);
 
 document.getElementById('popup-buy').addEventListener('click', () => {
   if (!pendingPurchase) return;
@@ -433,26 +550,27 @@ document.getElementById('popup-buy').addEventListener('click', () => {
   let success = false;
   if (type === 'avatar') success = GameManager.buyAvatar(item.id, item.price);
   if (type === 'bg')     success = GameManager.buyBg(item.id, item.price);
+  if (type === 'hat')    success = GameManager.buyHat(item.id, item.price);
   if (!success) {
-    showToast('Not enough jam!');
-    document.getElementById('popup').classList.remove('show');
-    pendingPurchase = null;
+    AudioManager.playSFX('error');
+    showToast(_t('toast.notEnoughCoins'));
+    closePopup();
     return;
   }
-  document.getElementById('popup').classList.remove('show');
-  pendingPurchase = null;
-  showToast('Unlocked!');
+  AudioManager.playSFX('purchase');
+  closePopup();
+  showToast(_t('toast.purchased'));
   refreshAll();
 });
 
 document.getElementById('popup').addEventListener('click', (e) => {
   if (e.target === document.getElementById('popup')) {
-    document.getElementById('popup').classList.remove('show');
-    pendingPurchase = null;
+    closePopup();
   }
 });
 
 refreshAll();
+window.addEventListener('pageshow', function(e) { if (e.persisted) window.location.reload(); });
 </script>
 </body>
 </html>

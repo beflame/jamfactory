@@ -91,6 +91,7 @@ function startJellyJump(canvas, onGameOver) {
       this.onGround = false;
       // Squash → stretch
       this.tSX = 0.8; this.tSY = 1.25;
+      if (typeof AudioManager !== 'undefined') AudioManager.playSFX('bounce');
     },
 
     update(dt) {
@@ -156,6 +157,10 @@ function startJellyJump(canvas, onGameOver) {
   let camY = 0;
   let goPhase = 0, goAlpha = 0, goTimer = 0;
   let platIdx = 0;
+  let rewardClaimed = false;
+  let _jamEarned = 0;
+  var _adMgr = null;
+  try { _adMgr = window.parent && window.parent.AdManager; } catch(e) {}
 
   // ── Generate initial platforms ──
   // Floor platform (wide, at bottom)
@@ -186,7 +191,14 @@ function startJellyJump(canvas, onGameOver) {
     if (!started) { started = true; player.jump(); return; }
 
     const rect = canvas.getBoundingClientRect();
-    touchX = (e.clientX - rect.left) * (W / rect.width);
+    const tx = (e.clientX - rect.left) * (W / rect.width);
+    const ty = (e.clientY - rect.top) * (H / rect.height);
+    if (tx >= 0 && tx <= 56 && ty >= 0 && ty <= 56) {
+      cleanup();
+      onGameOver(score);
+      return;
+    }
+    touchX = tx;
 
     // Jump if on ground
     if (player.onGround) player.jump();
@@ -219,12 +231,15 @@ function startJellyJump(canvas, onGameOver) {
   }
 
   // ── Game Over UI ──
-  function goL(){const pw=W*0.82,ph=pw*0.78,px=(W-pw)/2,py=H/2-ph/2-10;const bw=(pw-56)/2,bh=50,g=8;return{pw,ph,px,py,bw,bh,g,by:py+ph-bh-24};}
+  function goL(){const pw=W*0.82,hasAd=_adMgr&&_adMgr.isAvailable()&&!rewardClaimed,ph=pw*(hasAd?0.95:0.78),px=(W-pw)/2,py=H/2-ph/2-10;const bw=(pw-56)/2,bh=50,g=8,by=py+ph-bh-(hasAd?80:24);const x2W=pw-48,x2H=46,x2X=px+24,x2Y=by+bh+12;return{pw,ph,px,py,bw,bh,g,by,x2W,x2H,x2X,x2Y,hasAd};}
   function handleGO(e){
     const r=canvas.getBoundingClientRect(),tx=(e.clientX-r.left)*(W/r.width),ty=(e.clientY-r.top)*(H/r.height),L=goL(),rx=W/2-L.bw-L.g/2;
     if(tx>=rx&&tx<=rx+L.bw&&ty>=L.by&&ty<=L.by+L.bh){cleanup();startJellyJump(canvas,onGameOver);return;}
     const hx=W/2+L.g/2;
     if(tx>=hx&&tx<=hx+L.bw&&ty>=L.by&&ty<=L.by+L.bh){cleanup();onGameOver(score);return;}
+    if(L.hasAd&&tx>=L.x2X&&tx<=L.x2X+L.x2W&&ty>=L.x2Y&&ty<=L.x2Y+L.x2H){
+      if(!rewardClaimed&&_adMgr){_adMgr.showRewarded(function(){GameManager.addJam(_jamEarned);rewardClaimed=true;});}
+    }
   }
   function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
   function drawBtn(x,y,w,h,ct,cb,bc,sc){rr(x,y+4,w,h,14);ctx.fillStyle=sc;ctx.fill();rr(x,y,w,h-4,14);const g=ctx.createLinearGradient(x,y,x,y+h-4);g.addColorStop(0,ct);g.addColorStop(1,cb);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=bc;ctx.lineWidth=2.5;ctx.stroke();ctx.save();rr(x+6,y+2,w-12,(h-4)*0.45,10);ctx.clip();const gl=ctx.createLinearGradient(x,y,x,y+(h-4)*0.45);gl.addColorStop(0,'rgba(255,255,255,0.35)');gl.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gl;ctx.fillRect(x,y,w,h);ctx.restore();}
@@ -234,14 +249,14 @@ function startJellyJump(canvas, onGameOver) {
     rr(L.px,L.py,L.pw,L.ph,20);ctx.fillStyle='#FFF8EB';ctx.fill();ctx.restore();
     rr(L.px,L.py,L.pw,L.ph,20);ctx.strokeStyle='#D4A06A';ctx.lineWidth=3;ctx.stroke();
     rr(L.px+3,L.py+3,L.pw-6,L.ph-6,17);ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.save();ctx.font='700 32px Fredoka One';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.save();ctx.font='700 32px Fredoka';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.shadowColor='rgba(0,0,0,0.4)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
     ctx.strokeStyle='#8B6340';ctx.lineWidth=5;ctx.strokeText('Game Over',cx,L.py+48);
     ctx.fillStyle='#fff';ctx.fillText('Game Over',cx,L.py+48);ctx.restore();
     ctx.beginPath();ctx.moveTo(L.px+30,L.py+76);ctx.lineTo(L.px+L.pw-30,L.py+76);ctx.strokeStyle='#D4A06A';ctx.lineWidth=1.5;ctx.stroke();
     const scoreY=L.py+L.ph*0.42;
     if(imgJam.complete)ctx.drawImage(imgJam,cx-38,scoreY-18,36,36);
-    ctx.save();ctx.font='800 42px Fredoka One';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.save();ctx.font='800 42px Fredoka';ctx.textAlign='left';ctx.textBaseline='middle';
     ctx.shadowColor='rgba(0,0,0,0.2)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;
     ctx.strokeStyle='#A07D10';ctx.lineWidth=3;ctx.strokeText(score,cx+4,scoreY);
     ctx.fillStyle='#D4A017';ctx.fillText(score,cx+4,scoreY);ctx.restore();
@@ -258,6 +273,8 @@ function startJellyJump(canvas, onGameOver) {
     ctx.fillStyle='#fff';ctx.font='800 19px Nunito';ctx.textAlign='center';
     ctx.save();ctx.shadowColor='rgba(0,0,0,0.3)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;
     ctx.fillText('\u0412 \u0445\u0430\u0431',hx+L.bw/2,L.by+(L.bh-4)/2+1);ctx.restore();
+    if(L.hasAd){rr(L.x2X,L.x2Y,L.x2W,L.x2H,12);ctx.fillStyle='rgba(255,179,71,0.15)';ctx.fill();ctx.strokeStyle='#FFB347';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#FF9800';ctx.font='700 17px Fredoka';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('\uD83C\uDFAC x2 Jam! (+'+_jamEarned+')',L.x2X+L.x2W/2,L.x2Y+L.x2H/2);}
+    else if(rewardClaimed){ctx.fillStyle='#4CAF50';ctx.font='700 15px Nunito';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('\u2705 +'+_jamEarned+' Jam!',cx,L.by+L.bh+28);}
   }
 
   // ── Game Loop ──
@@ -317,6 +334,7 @@ function startJellyJump(canvas, onGameOver) {
               if (p.hasPickup && !p.pickupTaken) {
                 p.pickupTaken = true;
                 score += PICKUP_BONUS;
+                if (typeof AudioManager !== 'undefined') AudioManager.playSFX('score');
               }
               break;
             }
@@ -356,6 +374,10 @@ function startJellyJump(canvas, onGameOver) {
       // Game over: fell below screen
       if (player.y > camY + H + 50) {
         alive = false; goPhase = 0; goTimer = 0;
+        rewardClaimed = false;
+        _jamEarned = Math.max(1, Math.floor(score * 0.5 * (GameManager ? GameManager.getStageMultiplier() : 1)));
+        if (_adMgr) _adMgr.onGameFinished();
+        if (typeof AudioManager !== 'undefined') AudioManager.playSFX('game_over');
       }
     }
 
@@ -436,11 +458,26 @@ function startJellyJump(canvas, onGameOver) {
 
     // Score
     ctx.save();
-    ctx.font = 'bold 44px Fredoka One'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 44px Fredoka'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.strokeStyle = 'rgba(0,0,0,0.1)'; ctx.lineWidth = 4;
     ctx.strokeText(score, W / 2, 50);
     ctx.fillStyle = '#fff'; ctx.fillText(score, W / 2, 50);
     ctx.restore();
+
+    // Exit button
+    if (started && alive) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(16, 16, 36, 36, 12);
+      ctx.fillStyle = 'rgba(139,99,64,0.2)';
+      ctx.fill();
+      ctx.font = 'bold 20px Nunito';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#8B6340';
+      ctx.fillText('\u2190', 34, 34);
+      ctx.restore();
+    }
 
     // Hint
     if (!started) {

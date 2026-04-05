@@ -6,7 +6,7 @@
 <title>Jam Factory – Mini Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/styles/ui.css">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -16,7 +16,7 @@ body { margin:0; overflow:hidden; background:#000; }
   max-width:390px; height:100dvh; margin:0 auto;
   display:flex; flex-direction:column;
   position:relative; overflow:hidden;
-  background: url(assets/hub/bg_factory_lv01.png) center/cover no-repeat;
+  background: url(assets/hub/bg_factory_lv01_trimmed.png) center/cover no-repeat;
 }
 
 .top-bar {
@@ -83,47 +83,63 @@ body { margin:0; overflow:hidden; background:#000; }
   </div>
 
   <div class="title-area">
-    <div class="title-plank">Mini Games</div>
+    <div class="title-plank" data-i18n="games.title">Mini Games</div>
   </div>
 
   <div class="game-list">
     <div class="game-card" id="card-zigzag">
       <img class="game-icon" src="assets/games/icon_minigame_zigzag.png" alt="">
       <div class="game-info">
-        <div class="game-title">ZigZag Factory</div>
-        <div class="game-desc">Roll on the conveyors!</div>
+        <div class="game-title" data-i18n="games.zigzag">ZigZag</div>
+        <div class="game-desc" data-i18n="games.zigzagDesc">Roll on the conveyors!</div>
         <div class="game-best" id="best-zigzag"></div>
       </div>
     </div>
     <div class="game-card" id="card-jellyjump">
       <img class="game-icon" src="assets/games/icon_minigame_jellyjump.png" alt="">
       <div class="game-info">
-        <div class="game-title">Jelly Jump</div>
-        <div class="game-desc">Jump higher!</div>
+        <div class="game-title" data-i18n="games.jellyjump">Jelly Jump</div>
+        <div class="game-desc" data-i18n="games.jellyjumpDesc">Jump higher!</div>
         <div class="game-best" id="best-jellyjump"></div>
       </div>
     </div>
     <div class="game-card" id="card-match3">
       <img class="game-icon" src="assets/games/icon_minigame_match3.png" alt="">
       <div class="game-info">
-        <div class="game-title">Jam Match</div>
-        <div class="game-desc">Match the jars!</div>
+        <div class="game-title" data-i18n="games.jammatch">Jam Match</div>
+        <div class="game-desc" data-i18n="games.jammatchDesc">Match the jars!</div>
         <div class="game-best" id="best-match3"></div>
       </div>
     </div>
     <div class="game-card" id="card-beesfly">
       <img class="game-icon" src="assets/games/icon_minigame_beesfly.png" alt="">
       <div class="game-info">
-        <div class="game-title">Bees Fly</div>
-        <div class="game-desc">Fly and dodge!</div>
+        <div class="game-title" data-i18n="games.beesfly">Bees Fly</div>
+        <div class="game-desc" data-i18n="games.beesflyDesc">Fly and dodge!</div>
         <div class="game-best" id="best-beesfly"></div>
+      </div>
+    </div>
+    <div class="game-card" id="card-stacktower">
+      <img class="game-icon" src="assets/games/icon_minigame_stacktower.png" alt="">
+      <div class="game-info">
+        <div class="game-title" data-i18n="games.stacktower">Stack Tower</div>
+        <div class="game-desc" data-i18n="games.stacktowerDesc">Stack them up!</div>
+        <div class="game-best" id="best-stacktower"></div>
+      </div>
+    </div>
+    <div class="game-card" id="card-snake">
+      <img class="game-icon" src="assets/games/icon_minigame_snake.png" alt="">
+      <div class="game-info">
+        <div class="game-title" data-i18n="games.snake">Snake</div>
+        <div class="game-desc" data-i18n="games.snakeDesc">Eat and grow!</div>
+        <div class="game-best" id="best-snake"></div>
       </div>
     </div>
     <div class="game-card locked">
       <img class="game-icon" src="assets/games/icon_minigame_locked.png" alt="">
       <div class="game-info">
         <div class="game-title">???</div>
-        <div class="game-desc">Coming soon...</div>
+        <div class="game-desc" data-i18n="games.comingSoon">Coming soon...</div>
       </div>
     </div>
   </div>
@@ -139,22 +155,38 @@ body { margin:0; overflow:hidden; background:#000; }
 <div id="game-container" style="display:none; width:100%; max-width:390px; height:100dvh; margin:0 auto"></div>
 
 <script src="src/managers/GameManager.js"></script>
+<script src="src/utils/AudioManager.js"></script>
+<script src="src/utils/i18n.js"></script>
+<script src="src/managers/DailyChallenges.js"></script>
 <script src="zigzag.js"></script>
 <script src="jellyjump.js"></script>
 <script src="match3.js"></script>
 <script src="beesfly.js"></script>
 <script>
 GameManager.load();
+AudioManager.init();
+AudioManager.playMusic('music_main');
+DailyChallenges.init();
 GameManager.checkStreak();
 GameManager.updateBars();
+var _savedLang = GameManager.getLanguage();
+I18n.load(_savedLang || undefined).then(function() {
+  I18n.applyToDOM();
+  refreshGames();
+});
+
+function _t(k, p) { return typeof I18n !== 'undefined' ? I18n.t(k, p) : k; }
 
 function refreshGames() {
   document.getElementById('jam-count').textContent = GameManager.getJam().toLocaleString();
   document.getElementById('coin-count').textContent = GameManager.getCoins().toLocaleString();
-  document.getElementById('best-zigzag').innerHTML    = '<img class="trophy-icon" src="assets/games/icon_trophy.png" alt=""> Best: ' + GameManager.getBestScore('zigzag');
-  document.getElementById('best-jellyjump').innerHTML = '<img class="trophy-icon" src="assets/games/icon_trophy.png" alt=""> Best: ' + GameManager.getBestScore('jellyjump');
-  document.getElementById('best-match3').innerHTML    = '<img class="trophy-icon" src="assets/games/icon_trophy.png" alt=""> Best: ' + GameManager.getBestScore('jammatch');
-  document.getElementById('best-beesfly').innerHTML   = '<img class="trophy-icon" src="assets/games/icon_trophy.png" alt=""> Best: ' + GameManager.getBestScore('beesfly');
+  var trophy = '<img class="trophy-icon" src="assets/games/icon_trophy.png" alt=""> ';
+  document.getElementById('best-zigzag').innerHTML    = trophy + _t('games.bestScore', { score: GameManager.getBestScore('zigzag') });
+  document.getElementById('best-jellyjump').innerHTML = trophy + _t('games.bestScore', { score: GameManager.getBestScore('jellyjump') });
+  document.getElementById('best-match3').innerHTML    = trophy + _t('games.bestScore', { score: GameManager.getBestScore('jammatch') });
+  document.getElementById('best-beesfly').innerHTML   = trophy + _t('games.bestScore', { score: GameManager.getBestScore('beesfly') });
+  document.getElementById('best-stacktower').innerHTML = trophy + _t('games.bestScore', { score: GameManager.getBestScore('stacktower') });
+  document.getElementById('best-snake').innerHTML      = trophy + _t('games.bestScore', { score: GameManager.getBestScore('snake') });
 }
 refreshGames();
 
@@ -174,12 +206,13 @@ function startGame(gameType) {
   var startFn = gameType === 'jellyjump' ? startJellyJump
                : gameType === 'match3'    ? startMatch3
                : gameType === 'beesfly'   ? startBeesFly : startZigZag;
+  AudioManager.playSFX('game_start');
+  AudioManager.playMusic('music_minigame');
   gameCleanup = startFn(canvas, function(score) {
-    GameManager.updateBestScore(scoreKey, score);
-    GameManager.addJam(score);
-    GameManager.incrementGamesPlayed();
+    GameManager.onMiniGameComplete(scoreKey, score);
     gc.innerHTML = ''; gc.style.display = 'none';
     document.getElementById('app').style.display = 'flex';
+    AudioManager.playMusic('music_main');
     refreshGames();
   });
 }
@@ -187,8 +220,11 @@ document.getElementById('card-zigzag').addEventListener('click', function() { st
 document.getElementById('card-jellyjump').addEventListener('click', function() { startGame('jellyjump'); });
 document.getElementById('card-match3').addEventListener('click', function() { startGame('match3'); });
 document.getElementById('card-beesfly').addEventListener('click', function() { startGame('beesfly'); });
+document.getElementById('card-stacktower').addEventListener('click', function() { window.location.href = 'stacktower.html'; });
+document.getElementById('card-snake').addEventListener('click', function() { window.location.href = 'snake.html'; });
 var _autoGame = new URLSearchParams(window.location.search).get('startGame');
 if (_autoGame) { history.replaceState(null, '', 'games.html'); startGame(_autoGame); }
+window.addEventListener('pageshow', function(e) { if (e.persisted) window.location.reload(); });
 </script>
 </body>
 </html>

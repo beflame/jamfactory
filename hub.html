@@ -6,7 +6,7 @@
 <title>Jam Factory – Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/styles/ui.css">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -18,15 +18,11 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
   position:relative; overflow:hidden;
 }
 
-.factory-bg {
-  position:absolute; inset:0; z-index:0;
+.hub-background {
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; z-index:0;
+  transition:opacity 0.5s ease;
 }
-.factory-bg video,
-.factory-bg .static-bg {
-  position:absolute; top:0; left:0; width:100%; height:100%;
-  object-fit:cover; transition:opacity 0.8s;
-}
-.factory-bg .static-bg { z-index:0; }
 
 .top-bar {
   position:relative; top:10px;
@@ -44,28 +40,178 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
   padding:8px 24px; font-size:18px; min-width:auto; border-radius:12px;
 }
 
-/* -- PRODUCTION PANEL -- compact, near top -- */
+/* -- PRODUCTION PANEL -- collapsible square -> full -- */
 .center-area {
   position:relative; z-index:10;
   padding:8px 20px 0;
+  display:flex; justify-content:center;
 }
 .production-panel {
-  width:100%; max-width:360px; margin:0 auto;
+  transition:width 0.4s ease, max-width 0.4s ease;
+  width:56px; max-width:56px;
 }
 .production-panel .info-card {
-  display:flex; flex-direction:column; align-items:center; gap:2px;
-  padding:8px 24px 8px;
-  background:rgba(255,248,235,0.75);
+  display:flex; flex-direction:column; align-items:center;
+  gap:0;
+  background:rgba(255,248,235,0.8);
   backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  overflow:hidden; cursor:pointer;
+  border-radius:16px;
+  transition:border-radius 0.3s, padding 0.3s;
+  padding:0;
 }
-.production-panel .info-card .panel-title { font-size:16px; font-weight:800; margin-bottom:0; }
-.production-panel .info-card .panel-coins { font-size:26px; }
-.production-panel .info-card .panel-subtitle { font-size:12px; font-weight:700; }
-.production-panel .info-card .panel-invested { font-size:12px; font-weight:700; }
+/* Collapsed — small square icon */
+.prod-summary {
+  display:flex; align-items:center; justify-content:center; gap:0;
+  width:56px; height:56px;
+  font:800 20px var(--font-body);
+  color:var(--color-brown, #5C3A1E);
+  flex-shrink:0;
+  transition:width 0.4s ease, height 0.3s ease, gap 0.3s ease;
+  overflow:hidden; white-space:nowrap;
+}
+.prod-summary .prod-coin-icon { width:28px; height:28px; }
+.prod-summary .prod-text {
+  max-width:0; opacity:0; overflow:hidden;
+  transition:max-width 0.3s ease, opacity 0.2s ease, margin 0.3s ease;
+  margin-left:0;
+}
+.prod-summary .prod-arrow {
+  font-size:10px; max-width:0; opacity:0; overflow:hidden;
+  transition:max-width 0.2s ease, opacity 0.2s ease;
+}
+/* Expanded */
+.production-panel.open {
+  width:100%; max-width:360px;
+}
+.production-panel.open .info-card {
+  border-radius:16px;
+}
+.production-panel.open .prod-summary {
+  width:100%; height:auto;
+  padding:10px 20px;
+  gap:6px;
+}
+.production-panel.open .prod-summary .prod-text {
+  max-width:120px; opacity:1; margin-left:4px;
+}
+.production-panel.open .prod-summary .prod-arrow {
+  max-width:20px; opacity:0.5; margin-left:4px;
+}
+/* Details drawer */
+.prod-details {
+  max-height:0; opacity:0; overflow:hidden;
+  transition:max-height 0.35s ease, opacity 0.25s ease, padding 0.3s ease;
+  padding:0 24px;
+  width:100%;
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+}
+.production-panel.open .prod-details {
+  max-height:120px; opacity:1;
+  padding:0 24px 10px;
+}
+.prod-details .panel-subtitle { font-size:12px; font-weight:700; }
+.prod-details .panel-invested { font-size:12px; font-weight:700; }
 .progress-wrap {
   width:100%; margin-top:2px;
 }
 .progress-wrap .css-bar { height:20px; }
+
+/* -- DAILY CHALLENGES -- */
+.daily-challenges {
+  position:relative; z-index:10;
+  margin:0 16px 8px;
+  background:rgba(255,248,235,0.88);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,0.08);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.dc-header {
+  display:flex; align-items:center;
+  padding:10px 14px;
+  cursor:pointer; user-select:none;
+}
+.dc-title {
+  font:700 15px var(--font-title);
+  color:#5C4A2A; flex:1;
+}
+.dc-counter {
+  font:800 13px var(--font-body);
+  color:#A0845C; margin-right:8px;
+}
+.dc-arrow {
+  font-size:11px; color:#A0845C;
+  transition:transform 0.3s;
+}
+.dc-arrow.collapsed { transform:rotate(-90deg); }
+.dc-list {
+  padding:0 14px 10px;
+  max-height:300px;
+  transition:max-height 0.3s ease, opacity 0.3s, padding 0.3s;
+  overflow:hidden;
+}
+.dc-list.collapsed {
+  max-height:0 !important; opacity:0;
+  padding:0 14px;
+}
+.dc-item {
+  display:flex; align-items:center; gap:10px;
+  padding:8px 0;
+  border-bottom:1px solid rgba(0,0,0,0.05);
+}
+.dc-item:last-child { border-bottom:none; }
+.dc-icon { font-size:20px; width:28px; text-align:center; flex-shrink:0; }
+.dc-icon-img { width:28px; height:28px; object-fit:contain; flex-shrink:0; }
+.dc-reward-img { width:14px; height:14px; object-fit:contain; vertical-align:-2px; }
+.dc-info { flex:1; min-width:0; }
+.dc-desc {
+  font:700 12px/1.3 var(--font-body);
+  color:#5C4A2A;
+}
+.dc-progress-text {
+  font:700 10px var(--font-body);
+  color:#A0845C; margin-top:1px;
+}
+.dc-reward {
+  font:800 11px var(--font-body);
+  color:#B8956A; white-space:nowrap; flex-shrink:0;
+}
+.dc-progress-bar {
+  height:4px; background:rgba(0,0,0,0.08);
+  border-radius:2px; margin-top:3px; overflow:hidden;
+}
+.dc-progress-fill {
+  height:100%; border-radius:2px;
+  background:linear-gradient(90deg, #FFB347, #FF9800);
+  transition:width 0.3s;
+}
+.dc-item.completed .dc-desc {
+  text-decoration:line-through; opacity:0.5;
+}
+.dc-item.completed .dc-progress-fill {
+  background:#4CAF50;
+}
+.dc-item.main .dc-desc { font-size:13px; }
+.dc-bonus { padding:4px 14px 10px; }
+.dc-bonus-btn {
+  width:100%; padding:10px; border:none; border-radius:12px;
+  background:linear-gradient(135deg, #FFB347, #FF9800);
+  font:700 15px var(--font-title);
+  color:#fff; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  box-shadow:0 3px 0 rgba(0,0,0,0.15);
+  transition:transform 0.1s;
+  animation:dc-pulse 2s ease-in-out infinite;
+}
+.dc-bonus-btn:active { transform:translateY(2px); }
+.dc-bonus-btn.claimed {
+  background:#4CAF50; animation:none; pointer-events:none;
+}
+@keyframes dc-pulse {
+  0%,100% { box-shadow:0 3px 0 rgba(0,0,0,0.15), 0 0 0 0 rgba(255,179,71,0.4); }
+  50% { box-shadow:0 3px 0 rgba(0,0,0,0.15), 0 0 0 8px rgba(255,179,71,0); }
+}
 
 /* -- spacer to push buttons to bottom -- */
 .spacer { flex:1; }
@@ -73,7 +219,7 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
 /* -- BUTTONS -- */
 .buttons-area {
   position:relative; z-index:10;
-  padding:0 14px 6px;
+  padding:0 14px 8px;
   display:flex; flex-direction:column; gap:6px;
 }
 .buttons-top {
@@ -115,14 +261,7 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
 
 <div id="app">
 
-  <div class="factory-bg" id="factory-bg">
-    <video id="vid1" muted playsinline autoplay
-      style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;transition:opacity 0.8s;">
-    </video>
-    <video id="vid2" muted playsinline
-      style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 0.8s;">
-    </video>
-  </div>
+  <img id="hub-bg" class="hub-background" src="assets/hub/factory/bg_factory_lv01.jpg" alt="">
 
   <!-- TOP BAR -->
   <div class="top-bar">
@@ -147,17 +286,22 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
 
   <!-- CENTER — PRODUCTION PANEL -->
   <div class="center-area">
-    <div class="production-panel">
+    <div class="production-panel" id="production-panel">
       <div class="info-card">
-        <div class="panel-title">Producing...</div>
-        <div class="panel-coins" id="pending-coins">0 <img class="coin-icon" src="assets/hub/icon_coin.png" alt=""></div>
-        <div class="panel-subtitle">coins ready to collect</div>
-        <div class="divider-wood"></div>
-        <div class="panel-invested" id="invested-text">Invested: 0 jam</div>
-        <div class="progress-wrap">
-          <div class="css-bar">
-            <div class="css-bar-fill fill-yellow" id="progress-fill" style="width:0%"></div>
-            <span class="css-bar-label" id="progress-label">0%</span>
+        <div class="prod-summary" id="prod-toggle">
+          <img class="prod-coin-icon" src="assets/hub/icon_coin.png" alt="">
+          <span class="prod-text" id="pending-coins">0</span>
+          <span class="prod-arrow">&#x25BC;</span>
+        </div>
+        <div class="prod-details">
+          <div class="panel-subtitle" id="coins-ready-text">coins ready to collect</div>
+          <div class="divider-wood"></div>
+          <div class="panel-invested" id="invested-text">Invested: 0 jam</div>
+          <div class="progress-wrap">
+            <div class="css-bar">
+              <div class="css-bar-fill fill-yellow" id="progress-fill" style="width:0%"></div>
+              <span class="css-bar-label" id="progress-label">0%</span>
+            </div>
           </div>
         </div>
       </div>
@@ -167,10 +311,26 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
   <!-- spacer — lets factory video bg show through -->
   <div class="spacer"></div>
 
+  <!-- DAILY CHALLENGES -->
+  <div class="daily-challenges" id="dailyChallenges">
+    <div class="dc-header" id="dc-header">
+      <span class="dc-title" data-i18n="challenges.title">Daily Challenges</span>
+      <span class="dc-counter" id="dcCounter">0/3</span>
+      <span class="dc-arrow collapsed" id="dcArrow">&#x25BC;</span>
+    </div>
+    <div class="dc-list collapsed" id="dcList"></div>
+    <div class="dc-bonus" id="dcBonus" style="display:none">
+      <button class="dc-bonus-btn" id="dcBonusBtn">
+        <span data-i18n="challenges.claimBonus">Claim Bonus!</span>
+        <span class="dc-bonus-reward"><img class="coin-icon-sm" src="assets/hub/icon_coin.png" alt=""> 5</span>
+      </button>
+    </div>
+  </div>
+
   <!-- BUTTONS -->
   <div class="buttons-area">
     <div class="buttons-top">
-      <button class="btn-game" id="btn-invest">Invest</button>
+      <button class="btn-game" id="btn-invest" data-i18n="hub.invest">Invest</button>
       <button class="btn-game-green" id="btn-collect"><span id="collect-text">Collect 0 <img class="coin-icon-sm" src="assets/hub/icon_coin.png" alt=""></span></button>
     </div>
     <div class="buttons-bottom">
@@ -181,14 +341,14 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
   <!-- INVEST POPUP -->
   <div class="popup-overlay" id="invest-popup">
     <div class="popup-box">
-      <div class="popup-title">Invest Jam</div>
+      <div class="popup-title" data-i18n="hub.investJam">Invest Jam</div>
       <div class="invest-grid">
         <button class="btn-game" data-amount="100">100</button>
         <button class="btn-game" data-amount="500">500</button>
         <button class="btn-game" data-amount="1000">1000</button>
-        <button class="btn-game" data-amount="all">All</button>
+        <button class="btn-game" data-amount="all" data-i18n="common.all">All</button>
       </div>
-      <button class="btn-game-wood" id="invest-cancel">Cancel</button>
+      <button class="btn-game-wood" id="invest-cancel" data-i18n="common.cancel">Cancel</button>
     </div>
   </div>
 
@@ -204,76 +364,59 @@ body { margin:0; overflow:hidden; background:#000; font-family:var(--font-body);
 </div>
 
 <script src="src/managers/GameManager.js"></script>
+<script src="src/utils/AudioManager.js"></script>
+<script src="src/utils/i18n.js"></script>
+<script src="src/managers/DailyChallenges.js"></script>
 <script>
 GameManager.load();
+AudioManager.init();
+AudioManager.playMusic('music_main');
 GameManager.checkStreak();
 GameManager.updateBars();
+DailyChallenges.init();
+var _savedLang = GameManager.getLanguage();
+I18n.load(_savedLang || undefined).then(function() { I18n.applyToDOM(); refreshHub(); renderChallenges(); });
 
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
+  AudioManager.playSFX('toast');
   setTimeout(() => t.classList.remove('show'), 1500);
 }
 
-(function initBackground() {
-  const level = GameManager.getFactoryLevel();
-  let epoch;
-  if (level <= 5) epoch = 'factory_epoch1.mp4';
-  else if (level <= 10) epoch = 'factory_epoch2.mp4';
-  else if (level <= 15) epoch = 'factory_epoch3.mp4';
-  else epoch = 'factory_epoch4.mp4';
+function updateHubBackground() {
+  var level = GameManager.getFactoryLevel();
+  var lvStr = String(level).padStart(2, '0');
+  var img = document.getElementById('hub-bg');
+  var newSrc = 'assets/hub/factory/bg_factory_lv' + lvStr + '.jpg';
+  if (img.src && img.src.indexOf(newSrc) !== -1) return;
+  img.style.opacity = '0';
+  setTimeout(function() {
+    img.src = newSrc;
+    img.onload = function() { img.style.opacity = '1'; };
+  }, 500);
+}
+updateHubBackground();
 
-  const videoSrc = 'assets/hub/factory_videos/' + epoch;
-  const v1 = document.getElementById('vid1');
-  const v2 = document.getElementById('vid2');
-  v1.src = videoSrc;
-  v2.src = videoSrc;
-
-  let videoFailed = false;
-  v1.addEventListener('error', function() {
-    if (videoFailed) return;
-    videoFailed = true;
-    v1.style.display = 'none';
-    v2.style.display = 'none';
-    const lvNum = Math.min(level, 10);
-    const lvStr = lvNum < 10 ? '0' + lvNum : '' + lvNum;
-    const bg = document.getElementById('factory-bg');
-    const img = document.createElement('div');
-    img.className = 'static-bg';
-    img.style.background = 'url(assets/hub/factory_levels/bg_factory_lv' + lvStr + '_trimmed.png) center/cover no-repeat';
-    bg.appendChild(img);
-  });
-
-  v1.addEventListener('timeupdate', function() {
-    if (v1.duration - v1.currentTime < 0.8) {
-      v2.currentTime = 0; v2.play();
-      v2.style.opacity = '1'; v1.style.opacity = '0';
-    }
-  });
-  v2.addEventListener('timeupdate', function() {
-    if (v2.duration - v2.currentTime < 0.8) {
-      v1.currentTime = 0; v1.play();
-      v1.style.opacity = '1'; v2.style.opacity = '0';
-    }
-  });
-})();
+function _t(k, p) { return typeof I18n !== 'undefined' ? I18n.t(k, p) : k; }
 
 function refreshHub() {
   document.getElementById('jam-count').textContent = GameManager.getJam().toLocaleString();
   document.getElementById('coin-count').textContent = GameManager.getCoins().toLocaleString();
-  document.getElementById('level-text').textContent =
-    'Level ' + GameManager.getFactoryLevel() + ' Factory';
+
+  var epoch = GameManager.getFactoryEpoch();
+  document.getElementById('level-text').textContent = epoch.name + ' Lv.' + GameManager.getFactoryLevel();
 
   const pending = GameManager.getPendingCoins();
-  document.getElementById('pending-coins').innerHTML =
-    pending + ' <img class="coin-icon" src="assets/hub/icon_coin.png" alt="">';
+  document.getElementById('pending-coins').textContent = pending;
+  document.getElementById('coins-ready-text').textContent = _t('hub.coinsReady', { count: pending });
   document.getElementById('collect-text').innerHTML =
-    'Collect ' + pending + ' <img class="coin-icon-sm" src="assets/hub/icon_coin.png" alt="">';
+    _t('hub.collectCount', { count: pending }) + ' <img class="coin-icon-sm" src="assets/hub/icon_coin.png" alt="">';
 
   const invested = GameManager.getFactoryJamInvested();
-  document.getElementById('invested-text').textContent = 'Invested: ' + invested + ' jam';
-  document.getElementById('upgrade-text').textContent = 'Upgrade: ' + GameManager.getUpgradeCost();
+  document.getElementById('invested-text').textContent = _t('hub.invested', { amount: invested });
+  document.getElementById('upgrade-text').innerHTML = _t('hub.upgradeCost', { cost: GameManager.getUpgradeCost() }) + ' <img class="coin-icon-sm" src="assets/hub/icon_jam_trimmed.png" alt="">';
 
   const maxCoins = Math.floor(invested / 50);
   const pct = maxCoins > 0 ? Math.min(100, Math.round((pending / maxCoins) * 100)) : 0;
@@ -281,24 +424,28 @@ function refreshHub() {
   document.getElementById('progress-label').textContent = pct + '%';
 }
 refreshHub();
-setInterval(refreshHub, 10000);
+var _hubTimer = setInterval(refreshHub, 10000);
 
 document.getElementById('btn-collect').addEventListener('click', function() {
   const collected = GameManager.collectCoins();
   if (collected > 0) {
-    showToast('+' + collected + ' coins collected!');
+    AudioManager.playSFX('coin');
+    showToast(_t('toast.collected', { amount: collected }));
     refreshHub();
   } else {
-    showToast('Nothing to collect yet');
+    showToast(_t('toast.nothingToCollect'));
   }
 });
 
 document.getElementById('btn-upgrade').addEventListener('click', function() {
   if (GameManager.upgradeFactory()) {
-    showToast('Factory upgraded to Level ' + GameManager.getFactoryLevel() + '!');
+    AudioManager.playSFX('purchase');
+    updateHubBackground();
+    showToast(_t('toast.upgraded', { level: GameManager.getFactoryLevel() }));
     refreshHub();
   } else {
-    showToast('Not enough jam!');
+    AudioManager.playSFX('error');
+    showToast(_t('toast.notEnoughJam'));
   }
 });
 
@@ -316,6 +463,10 @@ document.getElementById('invest-popup').addEventListener('click', function(e) {
   }
 });
 
+document.getElementById('prod-toggle').addEventListener('click', function() {
+  document.getElementById('production-panel').classList.toggle('open');
+});
+
 document.querySelectorAll('.invest-grid .btn-game').forEach(function(btn) {
   btn.addEventListener('click', function() {
     const amountAttr = btn.getAttribute('data-amount');
@@ -326,23 +477,149 @@ document.querySelectorAll('.invest-grid .btn-game').forEach(function(btn) {
       amount = parseInt(amountAttr);
     }
     if (amount <= 0) {
-      showToast('No jam to invest!');
+      showToast(_t('toast.noJamToInvest'));
       document.getElementById('invest-popup').classList.remove('show');
       return;
     }
     if (GameManager.investJam(amount)) {
-      showToast('Invested ' + amount + ' jam!');
+      AudioManager.playSFX('jam_earn');
+      showToast(_t('toast.invested', { amount: amount }));
     } else {
       const have = GameManager.getJam();
       if (have > 0 && GameManager.investJam(have)) {
-        showToast('Invested ' + have + ' jam!');
+        AudioManager.playSFX('jam_earn');
+        showToast(_t('toast.invested', { amount: have }));
       } else {
-        showToast('Not enough jam!');
+        AudioManager.playSFX('error');
+        showToast(_t('toast.notEnoughJam'));
       }
     }
     document.getElementById('invest-popup').classList.remove('show');
     refreshHub();
+    renderChallenges();
   });
+});
+
+// ══════════════════════════════════════
+// DAILY CHALLENGES UI
+// ══════════════════════════════════════
+var DC_DESCRIPTIONS = {
+  'play_any_3':     function() { return _t('challenges.playGames', { count: 3 }); },
+  'play_any_5':     function() { return _t('challenges.playGames', { count: 5 }); },
+  'play_any_1':     function() { return _t('challenges.playGames', { count: 1 }); },
+  'play_zigzag':    function() { return _t('challenges.playSpecific', { game: _t('games.zigzag') }); },
+  'play_jellyjump': function() { return _t('challenges.playSpecific', { game: _t('games.jellyjump') }); },
+  'play_jammatch':  function() { return _t('challenges.playSpecific', { game: _t('games.jammatch') }); },
+  'play_beesfly':   function() { return _t('challenges.playSpecific', { game: _t('games.beesfly') }); },
+  'score_any_50':   function() { return _t('challenges.scoreAny', { score: 50 }); },
+  'score_any_100':  function() { return _t('challenges.scoreAny', { score: 100 }); },
+  'score_any_200':  function() { return _t('challenges.scoreAny', { score: 200 }); },
+  'feed_2':         function() { return _t('challenges.feedJemchik', { count: 2 }); },
+  'feed_4':         function() { return _t('challenges.feedJemchik', { count: 4 }); },
+  'play_jemchik_2': function() { return _t('challenges.playJemchik', { count: 2 }); },
+  'sleep_jemchik':  function() { return _t('challenges.sleepJemchik'); },
+  'bath_jemchik':   function() { return _t('challenges.bathJemchik'); },
+  'all_actions':    function() { return _t('challenges.allActions'); },
+  'make_happy':     function() { return _t('challenges.makeHappy'); },
+  'invest_100':     function() { return _t('challenges.investJam', { amount: 100 }); },
+  'invest_500':     function() { return _t('challenges.investJam', { amount: 500 }); },
+  'collect_coins':  function() { return _t('challenges.collectCoins'); },
+  'upgrade_factory':function() { return _t('challenges.upgradeFactory'); },
+  'earn_jam_200':   function() { return _t('challenges.earnJam', { amount: 200 }); },
+  'earn_jam_500':   function() { return _t('challenges.earnJam', { amount: 500 }); }
+};
+
+function getChallengeDesc(ch) {
+  var fn = DC_DESCRIPTIONS[ch.id];
+  return fn ? fn() : ch.id;
+}
+
+function renderChallenges() {
+  var list = document.getElementById('dcList');
+  var challenges = DailyChallenges.getChallenges();
+  var completedCount = 0;
+  for (var i = 0; i < challenges.length; i++) {
+    if (challenges[i].completed) completedCount++;
+  }
+  document.getElementById('dcCounter').textContent = completedCount + '/3';
+
+  var html = '';
+  for (var j = 0; j < challenges.length; j++) {
+    var ch = challenges[j];
+    var pct = Math.min(100, Math.floor((ch.progress / ch.target) * 100));
+    var cls = 'dc-item';
+    if (ch.completed) cls += ' completed';
+    if (ch.isMain) cls += ' main';
+    var iconSrc = ch.icon;
+    // Resolve icon from pool if saved data has old emoji
+    if (!iconSrc || iconSrc.indexOf('assets/') === -1) {
+      var poolItem = DailyChallenges.challengePool.find(function(p) { return p.id === ch.id; });
+      iconSrc = poolItem ? poolItem.icon : 'assets/hub/icon_games_trimmed.png';
+    }
+    var iconHtml = ch.completed
+      ? '<span class="dc-icon">\u2705</span>'
+      : '<img class="dc-icon-img" src="' + iconSrc + '" alt="">';
+    html += '<div class="' + cls + '">' +
+      iconHtml +
+      '<div class="dc-info">' +
+        '<div class="dc-desc">' + getChallengeDesc(ch) + '</div>' +
+        '<div class="dc-progress-text">' + Math.min(ch.progress, ch.target) + '/' + ch.target + '</div>' +
+        '<div class="dc-progress-bar"><div class="dc-progress-fill" style="width:' + pct + '%"></div></div>' +
+      '</div>' +
+      '<span class="dc-reward"><img class="dc-reward-img" src="assets/hub/icon_jam_trimmed.png" alt=""> ' + ch.reward + '</span>' +
+    '</div>';
+  }
+  list.innerHTML = html;
+
+  var bonusEl = document.getElementById('dcBonus');
+  if (DailyChallenges.isAllCompleted()) {
+    bonusEl.style.display = 'block';
+    var btn = document.getElementById('dcBonusBtn');
+    if (DailyChallenges.isBonusClaimed()) {
+      btn.classList.add('claimed');
+      btn.innerHTML = '\u2705 ' + _t('challenges.bonusClaimed');
+    }
+  } else {
+    bonusEl.style.display = 'none';
+  }
+}
+
+document.getElementById('dc-header').addEventListener('click', function() {
+  document.getElementById('dcList').classList.toggle('collapsed');
+  document.getElementById('dcArrow').classList.toggle('collapsed');
+  var bonusEl = document.getElementById('dcBonus');
+  if (DailyChallenges.isAllCompleted()) {
+    bonusEl.style.display = document.getElementById('dcList').classList.contains('collapsed') ? 'none' : 'block';
+  }
+});
+
+document.getElementById('dcBonusBtn').addEventListener('click', function() {
+  var coins = DailyChallenges.claimAllCompletedBonus();
+  if (coins > 0) {
+    AudioManager.playSFX('new_record');
+    showToast(_t('challenges.bonusReceived', { coins: coins }));
+    renderChallenges();
+    refreshHub();
+  }
+});
+
+// Also re-render challenges after collect/upgrade
+var _origCollectClick = document.getElementById('btn-collect').onclick;
+document.getElementById('btn-collect').addEventListener('click', function() { setTimeout(renderChallenges, 100); });
+document.getElementById('btn-upgrade').addEventListener('click', function() { setTimeout(renderChallenges, 100); });
+
+var _lastChallengeState = '';
+var _challengeTimer = setInterval(function() {
+  var ch = DailyChallenges.getChallenges();
+  var state = '';
+  for (var i = 0; i < ch.length; i++) state += ch[i].progress + ':' + (ch[i].completed ? 1 : 0) + ',';
+  if (state !== _lastChallengeState) { _lastChallengeState = state; renderChallenges(); }
+}, 5000);
+window.addEventListener('pageshow', function(e) { if (e.persisted) window.location.reload(); });
+window.addEventListener('beforeunload', function() {
+  clearInterval(_hubTimer);
+  clearInterval(_challengeTimer);
+  GameManager.saveNow();
 });
 </script>
 </body>

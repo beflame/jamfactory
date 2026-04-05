@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Snake — Jam Factory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #FFF8E1;
+    font-family: 'Nunito', sans-serif;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #gameWrapper {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  @media screen and (max-width: 430px) {
+    #gameWrapper {
+      width: 100vw;
+      height: 100vh;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="gameWrapper">
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<script src="src/managers/GameManager.js"></script>
+<script src="src/utils/AudioManager.js"></script>
+<script src="src/managers/DailyChallenges.js"></script>
+<script src="src/utils/i18n.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  // ===============================================
+  // CONFIG
+  // ===============================================
+  var GRID = 20;
+  var COLS = 17;
+  var ROWS = 30;
+  var FIELD_W = COLS * GRID;
+  var FIELD_H = ROWS * GRID;
+  var OFFSET_X = (390 - FIELD_W) / 2;
+  var OFFSET_Y = 60;
+  var INITIAL_LENGTH = 3;
+  var BASE_SPEED = 150;
+  var SPEED_DECREASE = 2;
+  var MIN_SPEED = 80;
+  var FOOD_IMAGES = [];
+  var FOOD_SRCS = [
+    'assets/hub/icon_jam_trimmed.png',
+    'assets/games/icon_trophy.png',
+    'assets/hub/icon_coin.png'
+  ];
+  for (var fi = 0; fi < FOOD_SRCS.length; fi++) {
+    var fimg = new Image();
+    fimg.src = FOOD_SRCS[fi];
+    FOOD_IMAGES.push(fimg);
+  }
+  var currentFoodImg = 0;
+
+  // ===============================================
+  // CANVAS SETUP (Retina)
+  // ===============================================
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = 390 * dpr;
+  canvas.height = 844 * dpr;
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  ctx.scale(dpr, dpr);
+  var W = 390;
+  var H = 844;
+
+  // ===============================================
+  // PRELOAD IMAGES
+  // ===============================================
+  var imgJam = new Image();
+  imgJam.src = 'assets/hub/icon_jam_trimmed.png';
+  var imgGames = new Image();
+  imgGames.src = 'assets/hub/icon_games_trimmed.png';
+  var imgTrophy = new Image();
+  imgTrophy.src = 'assets/games/icon_trophy.png';
+
+  // ===============================================
+  // STATE
+  // ===============================================
+  var STATE_START = 0;
+  var STATE_PLAYING = 1;
+  var STATE_GAMEOVER = 2;
+
+  var state = STATE_START;
+  var snake = [];
+  var direction = 'right';
+  var nextDirection = 'right';
+  var food = null;
+  var score = 0;
+  var bestScore = 0;
+  var speed = BASE_SPEED;
+  var tickTimer = null;
+  var renderFrameId = null;
+  var gameOverResult = null;
+  var gameOverAlpha = 0;
+  var pulsePhase = 0;
+  var foodPulsePhase = 0;
+
+  // Screen shake
+  var shakeAmount = 0;
+  var shakeDecay = 0.9;
+
+  // Particles
+  var particles = [];
+
+  // Direction vectors
+  var DIR_MAP = {
+    right: { x: 1, y: 0 },
+    left:  { x: -1, y: 0 },
+    up:    { x: 0, y: -1 },
+    down:  { x: 0, y: 1 }
+  };
+  var OPPOSITE = { right: 'left', left: 'right', up: 'down', down: 'up' };
+
+  // Touch tracking (improved swipe)
+  var touchId = null;
+  var touchStartX = 0;
+  var touchStartY = 0;
+  var touchMoved = false;
+
+  // Button hit areas for game over
+  var btnPlayAgain = { x: 0, y: 0, w: 0, h: 0 };
+  var btnBack = { x: 0, y: 0, w: 0, h: 0 };
+  var btnX2 = { x: 0, y: 0, w: 0, h: 0 };
+  var rewardClaimed = false;
+  var _adMgr = null;
+  try { _adMgr = window.parent && window.parent.AdManager; } catch(e) {}
+
+  // ===============================================
+  // HELPERS
+  // ===============================================
+  function roundRect(cx, x, y, w, h, r) {
+    cx.beginPath();
+    cx.moveTo(x + r, y);
+    cx.lineTo(x + w - r, y);
+    cx.quadraticCurveTo(x + w, y, x + w, y + r);
+    cx.lineTo(x + w, y + h - r);
+    cx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    cx.lineTo(x + r, y + h);
+    cx.quadraticCurveTo(x, y + h, x, y + h - r);
+    cx.lineTo(x, y + r);
+    cx.quadraticCurveTo(x, y, x + r, y);
+    cx.closePath();
+  }
+
+  function randomFoodPosition() {
+    var attempts = 0;
+    while (attempts < 500) {
+      var fx = Math.floor(Math.random() * COLS);
+      var fy = Math.floor(Math.random() * ROWS);
+      var onSnake = false;
+      for (var i = 0; i < snake.length; i++) {
+        if (snake[i].x === fx && snake[i].y === fy) {
+          onSnake = true;
+          break;
+        }
+      }
+      if (!onSnake) return { x: fx, y: fy };
+      attempts++;
+    }
+    return { x: 0, y: 0 };
+  }
+
+  function spawnFood() {
+    food = randomFoodPosition();
+    currentFoodImg = Math.floor(Math.random() * FOOD_IMAGES.length);
+  }
+
+  function lerpColor(hex1, hex2, t) {
+    var r1 = parseInt(hex1.slice(1, 3), 16);
+    var g1 = parseInt(hex1.slice(3, 5), 16);
+    var b1 = parseInt(hex1.slice(5, 7), 16);
+    var r2 = parseInt(hex2.slice(1, 3), 16);
+    var g2 = parseInt(hex2.slice(3, 5), 16);
+    var b2 = parseInt(hex2.slice(5, 7), 16);
+    var r = Math.round(r1 + (r2 - r1) * t);
+    var g = Math.round(g1 + (g2 - g1) * t);
+    var b = Math.round(b1 + (b2 - b1) * t);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  function spawnParticles(px, py, count) {
+    var colors = ['#FF6B35', '#FFD700', '#FF4444', '#FFA500', '#FF69B4'];
+    for (var i = 0; i < count; i++) {
+      var angle = Math.random() * Math.PI * 2;
+      var spd = 1 + Math.random() * 3;
+      particles.push({
+        x: px,
+        y: py,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 1.0,
+        decay: 0.02 + Math.random() * 0.03,
+        size: 2 + Math.random() * 3,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+  }
+
+  function updateParticles() {
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.05;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+      }
+    }
+  }
+
+  function drawParticles() {
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ===============================================
+  // GAME LOGIC
+  // ===============================================
+  function initGame() {
+    snake = [];
+    var startX = Math.floor(COLS / 2);
+    var startY = Math.floor(ROWS / 2);
+    for (var i = 0; i < INITIAL_LENGTH; i++) {
+      snake.push({ x: startX - i, y: startY });
+    }
+    direction = 'right';
+    nextDirection = 'right';
+    score = 0;
+    speed = BASE_SPEED;
+    gameOverResult = null;
+    gameOverAlpha = 0;
+    shakeAmount = 0;
+    particles = [];
+    spawnFood();
+  }
+
+  function startGame() {
+    initGame();
+    state = STATE_PLAYING;
+    AudioManager.playSFX('game_start');
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(tick, speed);
+  }
+
+  function tick() {
+    direction = nextDirection;
+
+    var dir = DIR_MAP[direction];
+    var head = snake[0];
+    var newHead = { x: head.x + dir.x, y: head.y + dir.y };
+
+    // Wall collision
+    if (newHead.x < 0 || newHead.x >= COLS || newHead.y < 0 || newHead.y >= ROWS) {
+      doGameOver();
+      return;
+    }
+
+    // Self collision
+    for (var i = 0; i < snake.length; i++) {
+      if (snake[i].x === newHead.x && snake[i].y === newHead.y) {
+        doGameOver();
+        return;
+      }
+    }
+
+    snake.unshift(newHead);
+
+    // Eat food
+    if (food && newHead.x === food.x && newHead.y === food.y) {
+      score++;
+      AudioManager.playSFX('eat');
+      // Screen shake
+      shakeAmount = 6;
+      // Spawn particles at food position
+      var fpx = OFFSET_X + food.x * GRID + GRID / 2;
+      var fpy = OFFSET_Y + food.y * GRID + GRID / 2;
+      spawnParticles(fpx, fpy, 12);
+      spawnFood();
+      speed = Math.max(MIN_SPEED, BASE_SPEED - score * SPEED_DECREASE);
+      clearInterval(tickTimer);
+      tickTimer = setInterval(tick, speed);
+    } else {
+      snake.pop();
+    }
+  }
+
+  function doGameOver() {
+    state = STATE_GAMEOVER;
+    AudioManager.playSFX('crash');
+    if (tickTimer) {
+      clearInterval(tickTimer);
+      tickTimer = null;
+    }
+    gameOverResult = GameManager.onMiniGameComplete('snake', score);
+    bestScore = GameManager.getBestScore('snake');
+    if (gameOverResult && gameOverResult.isNewRecord) AudioManager.playSFX('new_record');
+    rewardClaimed = false;
+    if (_adMgr) _adMgr.onGameFinished();
+  }
+
+  // ===============================================
+  // DRAWING — BACKGROUND
+  // ===============================================
+  function drawBackground() {
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#FFF8E1');
+    grad.addColorStop(1, '#FFECB3');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // ===============================================
+  // DRAWING — FIELD
+  // ===============================================
+  function drawField() {
+    // Field background — warm shade
+    ctx.fillStyle = '#FFFDF5';
+    roundRect(ctx, OFFSET_X, OFFSET_Y, FIELD_W, FIELD_H, 8);
+    ctx.fill();
+
+    // Very light grid
+    ctx.strokeStyle = 'rgba(180,150,100,0.08)';
+    ctx.lineWidth = 1;
+    for (var c = 1; c < COLS; c++) {
+      ctx.beginPath();
+      ctx.moveTo(OFFSET_X + c * GRID, OFFSET_Y);
+      ctx.lineTo(OFFSET_X + c * GRID, OFFSET_Y + FIELD_H);
+      ctx.stroke();
+    }
+    for (var r = 1; r < ROWS; r++) {
+      ctx.beginPath();
+      ctx.moveTo(OFFSET_X, OFFSET_Y + r * GRID);
+      ctx.lineTo(OFFSET_X + FIELD_W, OFFSET_Y + r * GRID);
+      ctx.stroke();
+    }
+
+    // Field border
+    ctx.strokeStyle = 'rgba(180,150,100,0.2)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, OFFSET_X, OFFSET_Y, FIELD_W, FIELD_H, 8);
+    ctx.stroke();
+  }
+
+  // ===============================================
+  // DRAWING — SNAKE (gradient + shading)
+  // ===============================================
+  function drawSnake() {
+    for (var i = snake.length - 1; i >= 0; i--) {
+      var seg = snake[i];
+      var px = OFFSET_X + seg.x * GRID;
+      var py = OFFSET_Y + seg.y * GRID;
+      var t = snake.length > 1 ? i / (snake.length - 1) : 0;
+      var baseColor = lerpColor('#2E7D32', '#81C784', t);
+
+      // Draw segment with subtle radial gradient (lighter center)
+      var segCx = px + GRID / 2;
+      var segCy = py + GRID / 2;
+      var radGrad = ctx.createRadialGradient(segCx - 2, segCy - 2, 1, segCx, segCy, GRID * 0.6);
+      var lightColor = lerpColor('#4CAF50', '#A5D6A7', t);
+      radGrad.addColorStop(0, lightColor);
+      radGrad.addColorStop(1, baseColor);
+
+      ctx.fillStyle = radGrad;
+      roundRect(ctx, px + 1, py + 1, GRID - 2, GRID - 2, 4);
+      ctx.fill();
+
+      // Subtle highlight on top-left
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#FFFFFF';
+      roundRect(ctx, px + 2, py + 2, GRID - 6, (GRID - 2) * 0.4, 3);
+      ctx.fill();
+      ctx.restore();
+
+      // Draw eyes on head
+      if (i === 0) {
+        var dir = DIR_MAP[direction];
+        var eyeR = 3;
+        var pupilR = 1.5;
+        var ex1, ey1, ex2, ey2;
+        var cx = px + GRID / 2;
+        var cy = py + GRID / 2;
+
+        if (dir.x === 1) {
+          ex1 = cx + 3; ey1 = cy - 4;
+          ex2 = cx + 3; ey2 = cy + 4;
+        } else if (dir.x === -1) {
+          ex1 = cx - 3; ey1 = cy - 4;
+          ex2 = cx - 3; ey2 = cy + 4;
+        } else if (dir.y === -1) {
+          ex1 = cx - 4; ey1 = cy - 3;
+          ex2 = cx + 4; ey2 = cy - 3;
+        } else {
+          ex1 = cx - 4; ey1 = cy + 3;
+          ex2 = cx + 4; ey2 = cy + 3;
+        }
+
+        // White of eyes
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(ex1, ey1, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ex2, ey2, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupils
+        ctx.fillStyle = '#1B5E20';
+        ctx.beginPath();
+        ctx.arc(ex1 + dir.x * 0.8, ey1 + dir.y * 0.8, pupilR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ex2 + dir.x * 0.8, ey2 + dir.y * 0.8, pupilR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // ===============================================
+  // DRAWING — FOOD (glow + pulse)
+  // ===============================================
+  function drawFood() {
+    if (!food) return;
+    var fx = OFFSET_X + food.x * GRID + GRID / 2;
+    var fy = OFFSET_Y + food.y * GRID + GRID / 2;
+
+    // Soft glow
+    var glowSize = 14 + Math.sin(foodPulsePhase) * 3;
+    var glow = ctx.createRadialGradient(fx, fy, 2, fx, fy, glowSize);
+    glow.addColorStop(0, 'rgba(255, 200, 50, 0.4)');
+    glow.addColorStop(1, 'rgba(255, 200, 50, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(fx, fy, glowSize, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulsing scale for food icon
+    var pulseScale = 1.0 + Math.sin(foodPulsePhase) * 0.08;
+    var foodImg = FOOD_IMAGES[currentFoodImg];
+    if (foodImg && foodImg.complete && foodImg.naturalWidth > 0) {
+      var foodSz = (GRID - 2) * pulseScale;
+      ctx.drawImage(foodImg, fx - foodSz / 2, fy - foodSz / 2, foodSz, foodSz);
+    }
+  }
+
+  // ===============================================
+  // DRAWING — HUD
+  // ===============================================
+  function drawHUD() {
+    // Exit button
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(16, 16, 36, 36, 12);
+    ctx.fillStyle = 'rgba(139,99,64,0.2)';
+    ctx.fill();
+    ctx.font = 'bold 20px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#8B6340';
+    ctx.fillText('\u2190', 34, 34);
+    ctx.restore();
+
+    // Score badge (shifted right for exit btn)
+    ctx.save();
+    ctx.fillStyle = 'rgba(139,99,64,0.12)';
+    roundRect(ctx, 62, 15, 90, 34, 17);
+    ctx.fill();
+    ctx.font = '700 18px Nunito, sans-serif';
+    ctx.fillStyle = '#8B6340';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (imgJam.complete && imgJam.naturalWidth > 0) {
+      ctx.drawImage(imgJam, 69, 19, 22, 22);
+    }
+    ctx.fillText(score, 107, 32);
+    ctx.restore();
+
+    // Best badge right
+    ctx.save();
+    ctx.fillStyle = 'rgba(139,99,64,0.12)';
+    roundRect(ctx, W - 15 - 90, 15, 90, 34, 17);
+    ctx.fill();
+    if (imgTrophy.complete && imgTrophy.naturalWidth > 0) {
+      ctx.drawImage(imgTrophy, W - 98, 19, 20, 20);
+    }
+    ctx.font = '600 14px Nunito, sans-serif';
+    ctx.fillStyle = '#A08060';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(bestScore, W - 52, 32);
+    ctx.restore();
+  }
+
+  // ===============================================
+  // START SCREEN
+  // ===============================================
+  function drawStartScreen() {
+    // Background gradient
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#FFF8E1');
+    grad.addColorStop(1, '#FFECB3');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle pattern overlay
+    ctx.strokeStyle = 'rgba(180,150,100,0.06)';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 30) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, H);
+      ctx.stroke();
+    }
+    for (var gy = 0; gy < H; gy += 30) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(W, gy);
+      ctx.stroke();
+    }
+
+    // Game icon image
+    if (imgGames.complete && imgGames.naturalWidth > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.drawImage(imgGames, W / 2 - 40, 200, 80, 80);
+      ctx.restore();
+    }
+
+    // Title
+    var title = I18n.t('games.snake');
+    ctx.save();
+    ctx.font = '700 48px Fredoka, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Stroke outline
+    ctx.strokeStyle = '#8B6340';
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(title, W / 2, 330);
+    // White fill
+    ctx.fillStyle = '#FFFFFF';
+    ctx.shadowColor = 'rgba(0,0,0,0.2)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillText(title, W / 2, 330);
+    ctx.restore();
+
+    // Draw a small 3-segment snake icon
+    var iconX = 155;
+    var iconY = 380;
+    var segSize = 26;
+    var segGap = 2;
+
+    var segments = [
+      { x: iconX, y: iconY, color: '#81C784' },
+      { x: iconX + segSize + segGap, y: iconY, color: '#66BB6A' },
+      { x: iconX + (segSize + segGap) * 2, y: iconY, color: '#2E7D32' }
+    ];
+
+    for (var si = 0; si < segments.length; si++) {
+      var s = segments[si];
+      // Radial gradient for each segment
+      var sgCx = s.x + segSize / 2;
+      var sgCy = s.y + segSize / 2;
+      var sgGrad = ctx.createRadialGradient(sgCx - 3, sgCy - 3, 1, sgCx, sgCy, segSize * 0.6);
+      sgGrad.addColorStop(0, si === 2 ? '#4CAF50' : si === 1 ? '#81C784' : '#A5D6A7');
+      sgGrad.addColorStop(1, s.color);
+      ctx.fillStyle = sgGrad;
+      roundRect(ctx, s.x, s.y, segSize, segSize, 6);
+      ctx.fill();
+    }
+
+    // Eyes on the head (last segment)
+    var headSeg = segments[2];
+    var hcx = headSeg.x + segSize / 2;
+    var hcy = headSeg.y + segSize / 2;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(hcx + 4, hcy - 5, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(hcx + 4, hcy + 5, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1B5E20';
+    ctx.beginPath();
+    ctx.arc(hcx + 5.5, hcy - 5, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(hcx + 5.5, hcy + 5, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulsing "Tap to Start" text
+    var pulse = 0.5 + 0.5 * Math.sin(pulsePhase);
+    ctx.globalAlpha = 0.5 + 0.5 * pulse;
+    ctx.font = '700 20px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#8B6340';
+    ctx.fillText('Tap to Start', W / 2, 460);
+    ctx.globalAlpha = 1;
+
+    // Best score
+    if (bestScore > 0) {
+      if (imgTrophy.complete && imgTrophy.naturalWidth > 0) {
+        ctx.drawImage(imgTrophy, W / 2 - 40, 488, 20, 20);
+      }
+      ctx.font = '600 16px Nunito, sans-serif';
+      ctx.fillStyle = 'rgba(139,99,64,0.6)';
+      ctx.textAlign = 'center';
+      ctx.fillText(bestScore, W / 2 + 4, 500);
+    }
+  }
+
+  // ===============================================
+  // GAME OVER — zigzag-style panel
+  // ===============================================
+  function getGameOverLayout() {
+    var panelW = W * 0.82;
+    var hasAd = _adMgr && _adMgr.isAvailable() && !rewardClaimed;
+    var panelH = panelW * (hasAd ? 1.02 : 0.85);
+    var panelX = (W - panelW) / 2;
+    var panelY = H / 2 - panelH / 2 - 10;
+    var btnW = (panelW - 56) / 2;
+    var btnH = 50;
+    var gap = 8;
+    var btnY = panelY + panelH - btnH - (hasAd ? 80 : 24);
+    var x2W = panelW - 48, x2H = 46, x2X = panelX + 24, x2Y = btnY + btnH + 12;
+    return { panelW: panelW, panelH: panelH, panelX: panelX, panelY: panelY, btnW: btnW, btnH: btnH, gap: gap, btnY: btnY, x2W: x2W, x2H: x2H, x2X: x2X, x2Y: x2Y, hasAd: hasAd };
+  }
+
+  function drawBtn(x, y, w, h, colorTop, colorBot, borderColor, shadowColor) {
+    // 3D shadow
+    roundRect(ctx, x, y + 4, w, h, 14);
+    ctx.fillStyle = shadowColor;
+    ctx.fill();
+    // Body gradient
+    roundRect(ctx, x, y, w, h - 4, 14);
+    var g = ctx.createLinearGradient(x, y, x, y + h - 4);
+    g.addColorStop(0, colorTop);
+    g.addColorStop(1, colorBot);
+    ctx.fillStyle = g;
+    ctx.fill();
+    // Border
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Gloss highlight
+    ctx.save();
+    roundRect(ctx, x + 6, y + 2, w - 12, (h - 4) * 0.45, 10);
+    ctx.clip();
+    var gloss = ctx.createLinearGradient(x, y, x, y + (h - 4) * 0.45);
+    gloss.addColorStop(0, 'rgba(255,255,255,0.35)');
+    gloss.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gloss;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  function drawGameOver() {
+    if (gameOverAlpha < 1) {
+      gameOverAlpha = Math.min(1, gameOverAlpha + 0.05);
+    }
+
+    // Dark overlay
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.5 * gameOverAlpha) + ')';
+    ctx.fillRect(0, 0, W, H);
+
+    if (gameOverAlpha < 0.95) return;
+
+    ctx.globalAlpha = gameOverAlpha;
+
+    var L = getGameOverLayout();
+    var cx = W / 2;
+
+    // Panel shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 8;
+    roundRect(ctx, L.panelX, L.panelY, L.panelW, L.panelH, 20);
+    ctx.fillStyle = '#FFF8EB';
+    ctx.fill();
+    ctx.restore();
+
+    // Panel border
+    roundRect(ctx, L.panelX, L.panelY, L.panelW, L.panelH, 20);
+    ctx.strokeStyle = '#D4A06A';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Inner highlight
+    roundRect(ctx, L.panelX + 3, L.panelY + 3, L.panelW - 6, L.panelH - 6, 17);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Title with text-shadow + outline
+    ctx.save();
+    ctx.font = '700 32px Fredoka, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.4)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#8B6340';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(I18n.t('gameOver.title'), cx, L.panelY + 48);
+    ctx.fillText(I18n.t('gameOver.title'), cx, L.panelY + 48);
+    ctx.restore();
+
+    // Divider
+    var divY = L.panelY + 76;
+    var divL = L.panelX + 30;
+    var divR = L.panelX + L.panelW - 30;
+    ctx.beginPath();
+    ctx.moveTo(divL, divY);
+    ctx.lineTo(divR, divY);
+    ctx.strokeStyle = '#D4A06A';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Score row — jam icon + score
+    var scoreY = L.panelY + L.panelH * 0.38;
+    var jamSz = 36;
+    if (imgJam.complete && imgJam.naturalWidth > 0) {
+      ctx.drawImage(imgJam, cx - 42, scoreY - jamSz / 2, jamSz, jamSz);
+    }
+    ctx.save();
+    ctx.font = '800 42px Fredoka, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.2)';
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+    ctx.fillStyle = '#D4A017';
+    ctx.strokeStyle = '#A07D10';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(score, cx + 2, scoreY);
+    ctx.fillText(score, cx + 2, scoreY);
+    ctx.restore();
+
+    // Subtitle — "+X Jam" or "New Record!"
+    ctx.save();
+    ctx.font = '700 15px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (gameOverResult && gameOverResult.isNewRecord) {
+      ctx.fillStyle = '#D4A017';
+      ctx.shadowColor = 'rgba(0,0,0,0.15)';
+      ctx.shadowBlur = 1;
+      ctx.shadowOffsetY = 1;
+      ctx.fillText(I18n.t('gameOver.newRecord'), cx, scoreY + 34);
+      // Also show jam earned below
+      ctx.fillStyle = '#8B6340';
+      ctx.font = '700 14px Nunito, sans-serif';
+      ctx.fillText(I18n.t('gameOver.earned', { jam: gameOverResult.jamEarned }), cx, scoreY + 56);
+    } else if (gameOverResult) {
+      ctx.fillStyle = '#8B6340';
+      ctx.shadowColor = 'rgba(0,0,0,0.15)';
+      ctx.shadowBlur = 1;
+      ctx.shadowOffsetY = 1;
+      ctx.fillText(I18n.t('gameOver.earned', { jam: gameOverResult.jamEarned }), cx, scoreY + 38);
+    }
+    ctx.restore();
+
+    // Orange button (Play Again)
+    var retryX = cx - L.btnW - L.gap / 2;
+    drawBtn(retryX, L.btnY, L.btnW, L.btnH, '#FF9A3E', '#E67E22', '#C0651A', '#B85A18');
+    btnPlayAgain.x = retryX;
+    btnPlayAgain.y = L.btnY;
+    btnPlayAgain.w = L.btnW;
+    btnPlayAgain.h = L.btnH;
+
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 19px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+    ctx.fillText(I18n.t('gameOver.playAgain'), retryX + L.btnW / 2, L.btnY + (L.btnH - 4) / 2 + 1);
+    ctx.restore();
+
+    // Brown button (Back)
+    var backX = cx + L.gap / 2;
+    drawBtn(backX, L.btnY, L.btnW, L.btnH, '#A0785A', '#8B6340', '#6B4B30', '#5A3E28');
+    btnBack.x = backX;
+    btnBack.y = L.btnY;
+    btnBack.w = L.btnW;
+    btnBack.h = L.btnH;
+
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 19px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+    ctx.fillText(I18n.t('gameOver.backToHub'), backX + L.btnW / 2, L.btnY + (L.btnH - 4) / 2 + 1);
+    ctx.restore();
+
+    // x2 Jam rewarded ad button
+    if (L.hasAd) {
+      btnX2.x = L.x2X; btnX2.y = L.x2Y; btnX2.w = L.x2W; btnX2.h = L.x2H;
+      roundRect(ctx, L.x2X, L.x2Y, L.x2W, L.x2H, 12);
+      ctx.fillStyle = 'rgba(255,179,71,0.15)'; ctx.fill();
+      ctx.strokeStyle = '#FFB347'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#FF9800'; ctx.font = '700 17px Fredoka, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var jamAmt = gameOverResult ? gameOverResult.jamEarned : 0;
+      ctx.fillText('\uD83C\uDFAC x2 Jam! (+' + jamAmt + ')', L.x2X + L.x2W / 2, L.x2Y + L.x2H / 2);
+    } else if (rewardClaimed) {
+      var jamAmt2 = gameOverResult ? gameOverResult.jamEarned : 0;
+      ctx.fillStyle = '#4CAF50'; ctx.font = '700 15px Nunito, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('\u2705 +' + jamAmt2 + ' Jam!', cx, L.btnY + L.btnH + 28);
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  // ===============================================
+  // RENDER LOOP
+  // ===============================================
+  function render() {
+    pulsePhase += 0.04;
+    foodPulsePhase += 0.08;
+
+    // Update screen shake
+    if (shakeAmount > 0.3) {
+      shakeAmount *= shakeDecay;
+    } else {
+      shakeAmount = 0;
+    }
+
+    // Update particles
+    updateParticles();
+
+    ctx.save();
+
+    // Apply screen shake during playing
+    if (state === STATE_PLAYING && shakeAmount > 0) {
+      var sx = (Math.random() - 0.5) * shakeAmount * 2;
+      var sy = (Math.random() - 0.5) * shakeAmount * 2;
+      ctx.translate(sx, sy);
+    }
+
+    ctx.clearRect(-10, -10, W + 20, H + 20);
+
+    if (state === STATE_START) {
+      drawStartScreen();
+    } else if (state === STATE_PLAYING) {
+      drawBackground();
+      drawField();
+      drawFood();
+      drawSnake();
+      drawParticles();
+      drawHUD();
+    } else if (state === STATE_GAMEOVER) {
+      drawBackground();
+      drawField();
+      drawFood();
+      drawSnake();
+      drawParticles();
+      drawHUD();
+      drawGameOver();
+    }
+
+    ctx.restore();
+
+    renderFrameId = requestAnimationFrame(render);
+  }
+
+  // ===============================================
+  // INPUT — TOUCH (improved swipe: touchstart + touchmove)
+  // ===============================================
+  function getCanvasPos(clientX, clientY) {
+    var rect = canvas.getBoundingClientRect();
+    var scaleX = W / rect.width;
+    var scaleY = H / rect.height;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    };
+  }
+
+  function isInsideBtn(pos, btn) {
+    return pos.x >= btn.x && pos.x <= btn.x + btn.w &&
+           pos.y >= btn.y && pos.y <= btn.y + btn.h;
+  }
+
+  canvas.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    var t = e.touches[0];
+    touchId = t.identifier;
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    touchMoved = false;
+
+    if (state === STATE_START) {
+      startGame();
+      return;
+    }
+    // Exit button hit check
+    if (state === STATE_PLAYING) {
+      var pos = getCanvasPos(t.clientX, t.clientY);
+      if (pos.x >= 0 && pos.x <= 56 && pos.y >= 0 && pos.y <= 56) {
+        if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+        if (renderFrameId) { cancelAnimationFrame(renderFrameId); renderFrameId = null; }
+        GameManager.onMiniGameComplete('snake', score);
+        window.location.href = 'games.html';
+        return;
+      }
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    if (state !== STATE_PLAYING) return;
+
+    for (var i = 0; i < e.touches.length; i++) {
+      if (e.touches[i].identifier === touchId) {
+        var dx = e.touches[i].clientX - touchStartX;
+        var dy = e.touches[i].clientY - touchStartY;
+        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+          touchMoved = true;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            if (dx > 0 && direction !== 'left') nextDirection = 'right';
+            else if (dx < 0 && direction !== 'right') nextDirection = 'left';
+          } else {
+            if (dy > 0 && direction !== 'up') nextDirection = 'down';
+            else if (dy < 0 && direction !== 'down') nextDirection = 'up';
+          }
+          // Reset tracking to allow multiple swipes in one touch
+          touchStartX = e.touches[i].clientX;
+          touchStartY = e.touches[i].clientY;
+        }
+      }
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', function(e) {
+    e.preventDefault();
+
+    if (state === STATE_GAMEOVER) {
+      var ct = e.changedTouches[0];
+      var pos = getCanvasPos(ct.clientX, ct.clientY);
+      if (isInsideBtn(pos, btnPlayAgain)) {
+        startGame();
+        return;
+      }
+      if (isInsideBtn(pos, btnBack)) {
+        window.location.href = 'games.html';
+        return;
+      }
+      if (isInsideBtn(pos, btnX2) && !rewardClaimed && _adMgr) {
+        var jam = gameOverResult ? gameOverResult.jamEarned : 0;
+        _adMgr.showRewarded(function() { GameManager.addJam(jam); rewardClaimed = true; });
+        return;
+      }
+      return;
+    }
+
+    // Tap-based direction change (if no swipe detected)
+    if (state === STATE_PLAYING && !touchMoved) {
+      var ct2 = e.changedTouches[0];
+      var tp = getCanvasPos(ct2.clientX, ct2.clientY);
+      // Determine tap quadrant relative to screen center
+      var relX = tp.x - W / 2;
+      var relY = tp.y - H / 2;
+      if (Math.abs(relX) > Math.abs(relY)) {
+        // Horizontal tap
+        if (relX > 0 && direction !== 'left') nextDirection = 'right';
+        else if (relX < 0 && direction !== 'right') nextDirection = 'left';
+      } else {
+        // Vertical tap
+        if (relY < 0 && direction !== 'down') nextDirection = 'up';
+        else if (relY > 0 && direction !== 'up') nextDirection = 'down';
+      }
+    }
+  }, { passive: false });
+
+  // ===============================================
+  // INPUT — KEYBOARD (desktop)
+  // ===============================================
+  document.addEventListener('keydown', function(e) {
+    if (state === STATE_START) {
+      startGame();
+      return;
+    }
+
+    if (state === STATE_PLAYING) {
+      switch (e.key) {
+        case 'ArrowUp':
+          if (direction !== 'down') nextDirection = 'up';
+          e.preventDefault();
+          break;
+        case 'ArrowDown':
+          if (direction !== 'up') nextDirection = 'down';
+          e.preventDefault();
+          break;
+        case 'ArrowLeft':
+          if (direction !== 'right') nextDirection = 'left';
+          e.preventDefault();
+          break;
+        case 'ArrowRight':
+          if (direction !== 'left') nextDirection = 'right';
+          e.preventDefault();
+          break;
+      }
+    }
+  });
+
+  // ===============================================
+  // INPUT — MOUSE (desktop swipe + click)
+  // ===============================================
+  var mouseDown = false;
+  var mouseStartX = 0;
+  var mouseStartY = 0;
+  var mouseMoved = false;
+
+  canvas.addEventListener('mousedown', function(e) {
+    mouseDown = true;
+    mouseMoved = false;
+    mouseStartX = e.clientX;
+    mouseStartY = e.clientY;
+
+    if (state === STATE_START) {
+      startGame();
+      return;
+    }
+    // Exit button hit check
+    if (state === STATE_PLAYING) {
+      var pos = getCanvasPos(e.clientX, e.clientY);
+      if (pos.x >= 0 && pos.x <= 56 && pos.y >= 0 && pos.y <= 56) {
+        if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+        if (renderFrameId) { cancelAnimationFrame(renderFrameId); renderFrameId = null; }
+        GameManager.onMiniGameComplete('snake', score);
+        window.location.href = 'games.html';
+        return;
+      }
+    }
+  });
+
+  canvas.addEventListener('mousemove', function(e) {
+    if (!mouseDown || state !== STATE_PLAYING) return;
+    var dx = e.clientX - mouseStartX;
+    var dy = e.clientY - mouseStartY;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+      mouseMoved = true;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0 && direction !== 'left') nextDirection = 'right';
+        else if (dx < 0 && direction !== 'right') nextDirection = 'left';
+      } else {
+        if (dy > 0 && direction !== 'up') nextDirection = 'down';
+        else if (dy < 0 && direction !== 'down') nextDirection = 'up';
+      }
+      mouseStartX = e.clientX;
+      mouseStartY = e.clientY;
+    }
+  });
+
+  canvas.addEventListener('mouseup', function(e) {
+    if (!mouseDown) return;
+    mouseDown = false;
+
+    if (state === STATE_GAMEOVER) {
+      var pos = getCanvasPos(e.clientX, e.clientY);
+      if (isInsideBtn(pos, btnPlayAgain)) {
+        startGame();
+        return;
+      }
+      if (isInsideBtn(pos, btnBack)) {
+        window.location.href = 'games.html';
+        return;
+      }
+      if (isInsideBtn(pos, btnX2) && !rewardClaimed && _adMgr) {
+        var jam = gameOverResult ? gameOverResult.jamEarned : 0;
+        _adMgr.showRewarded(function() { GameManager.addJam(jam); rewardClaimed = true; });
+        return;
+      }
+      return;
+    }
+
+    // Tap-based direction (no drag detected)
+    if (state === STATE_PLAYING && !mouseMoved) {
+      var mp = getCanvasPos(e.clientX, e.clientY);
+      var relX = mp.x - W / 2;
+      var relY = mp.y - H / 2;
+      if (Math.abs(relX) > Math.abs(relY)) {
+        if (relX > 0 && direction !== 'left') nextDirection = 'right';
+        else if (relX < 0 && direction !== 'right') nextDirection = 'left';
+      } else {
+        if (relY < 0 && direction !== 'down') nextDirection = 'up';
+        else if (relY > 0 && direction !== 'up') nextDirection = 'down';
+      }
+    }
+  });
+
+  // ===============================================
+  // INIT
+  // ===============================================
+  GameManager.load();
+  AudioManager.init();
+  AudioManager.playMusic('music_minigame');
+  DailyChallenges.init();
+  var _savedLang = GameManager.getLanguage();
+  I18n.load(_savedLang || undefined).then(function() {
+    bestScore = GameManager.getBestScore('snake');
+    state = STATE_START;
+    renderFrameId = requestAnimationFrame(render);
+  });
+
+})();
+</script>
+</body>
+</html>

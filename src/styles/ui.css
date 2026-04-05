@@ -3,8 +3,8 @@
    ══════════════════════════════════════════ */
 
 :root {
-  --font-title: 'Fredoka One', cursive;
-  --font-body: 'Nunito', sans-serif;
+  --font-title: 'Fredoka', system-ui, -apple-system, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
 }
 
 /* ── Title Plank ── */
@@ -238,6 +238,7 @@
 .css-bar-fill.fill-yellow { background: linear-gradient(180deg, #FFE066 0%, #FFB300 100%); }
 .css-bar-fill.fill-orange { background: linear-gradient(180deg, #FFB347 0%, #E67E22 100%); }
 .css-bar-fill.fill-green  { background: linear-gradient(180deg, #7CEB7C 0%, #2ECC71 100%); }
+.css-bar-fill.fill-blue   { background: linear-gradient(180deg, #7CC8EB 0%, #3498DB 100%); }
 .css-bar-label {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
